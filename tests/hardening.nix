@@ -36,6 +36,7 @@ pkgs.testers.runNixOSTest {
       ];
 
       environment.persistence = lib.mkForce { };
+      environment.systemPackages = [ pkgs.dig ];
       networking.nftables.enable = true;
       networking.firewall = {
         allowedTCPPorts = [
@@ -76,6 +77,12 @@ pkgs.testers.runNixOSTest {
         pkgs.curl
         pkgs.dig
       ];
+      # Stands for a server on the internet.
+      services.nginx = {
+        enable = true;
+        virtualHosts.internet.locations."/".return = "200 internet";
+      };
+      networking.firewall.allowedTCPPorts = [ 80 ];
       networking.wireguard.interfaces.wg0 = {
         ips = [ "${clientAddress}/${toString wireguard.prefixLength}" ];
         privateKeyFile = wgPrivateKey "peer1";
@@ -148,6 +155,27 @@ pkgs.testers.runNixOSTest {
         server.succeed(
             "systemd-run --wait --pipe -p IPAddressAllow=${wireguard.network} $(command -v ping) -c 1 -W 2 ${clientAddress}"
         )
+
+    with subtest("Nginx’s user opens no connections of its own"):
+        client.wait_for_unit("nginx.service")
+        # The test starts the check itself.
+        server.succeed("systemctl stop nginx-egress-check.timer")
+        fetch = "curl -sf -m 5 http://client/"
+        # Unbound answers this name by itself.
+        resolve = "dig +short +time=2 +tries=1 @127.0.0.1 localhost A"
+        # Another user shows that the server and the resolver answer.
+        server.succeed(f"runuser -u nobody -- {fetch} | grep -q internet")
+        server.fail(f"runuser -u nginx -- {fetch}")
+        for transport in ("+notcp", "+tcp"):
+            assert server.succeed(f"runuser -u nobody -- {resolve} {transport}").strip() == "127.0.0.1"
+            server.fail(f"runuser -u nginx -- {resolve} {transport}")
+        for port in (80, 53):
+            server.wait_until_succeeds(f"journalctl -k | grep -q 'kernel: nginx-egress: .* DPT={port} '")
+
+    with subtest("A rejected connection of Nginx’s user fails the check once"):
+        server.fail("systemctl start nginx-egress-check.service")
+        server.succeed("journalctl -u nginx-egress-check.service | grep -q 'kernel: nginx-egress: .* DPT=53 '")
+        server.succeed("systemctl start nginx-egress-check.service")
 
     with subtest("SSH answers only through WireGuard"):
         client.succeed("${ssh} -i /root/declared mcp@${wireguard.address} true")
