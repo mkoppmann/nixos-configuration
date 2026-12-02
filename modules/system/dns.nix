@@ -62,6 +62,11 @@ in
     CapabilityBoundingSet = lib.mkForce [ "CAP_NET_BIND_SERVICE" ];
   };
 
+  # The name service cache answers no host lookups, so each process asks the
+  # resolver itself. The cache would answer over a Unix socket, past the
+  # network limits of the asking unit and the firewall.
+  systemd.services.nscd.environment.NSNCD_IGNORE_HOSTS = "true";
+
   networking.firewall.interfaces.wg0 = {
     allowedUDPPorts = [ 53 ];
     allowedTCPPorts = [ 53 ];

@@ -38,6 +38,11 @@ pkgs.testers.runNixOSTest {
 
       environment.persistence = lib.mkForce { };
       environment.systemPackages = [ pkgs.dig ];
+      # A name that only this resolver knows.
+      services.unbound.settings.server = {
+        local-zone = [ ''"probe.test." static'' ];
+        local-data = [ ''"probe.test. A 192.0.2.1"'' ];
+      };
       networking.nftables.enable = true;
       networking.firewall = {
         allowedTCPPorts = [
@@ -177,6 +182,15 @@ pkgs.testers.runNixOSTest {
         server.fail("systemctl start nginx-egress-check.service")
         server.succeed("journalctl -u nginx-egress-check.service | grep -q 'kernel: nginx-egress: .* DPT=53 '")
         server.succeed("systemctl start nginx-egress-check.service")
+
+    with subtest("Each process resolves host names itself"):
+        lookup = "getent hosts probe.test"
+        server.succeed(f"runuser -u nobody -- {lookup}")
+        # The firewall refuses the resolver to Nginx’s user.
+        server.fail(f"runuser -u nginx -- {lookup}")
+        # Without a network, only the hosts file answers.
+        server.fail(f"unshare --net {lookup}")
+        server.succeed("unshare --net getent hosts localhost")
 
     with subtest("SSH answers only through WireGuard"):
         client.succeed("${ssh} -i /root/declared mcp@${wireguard.address} true")
