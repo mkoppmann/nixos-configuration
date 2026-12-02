@@ -29,6 +29,35 @@ let
     # Builds without a dated version, such as the VM tests, get a fixed date.
     if date == null then "2000-01-01T00:00:00Z" else "${year}-${monthAndDay}T00:00:00Z";
 
+  uid = toString config.users.users.${config.services.nginx.user}.uid;
+
+  # The backends that a location names by address and port, as pairs. Unix
+  # sockets and named upstreams don’t match.
+  backends =
+    let
+      locations = lib.concatMap (virtualHost: lib.attrValues virtualHost.locations) (
+        lib.attrValues config.services.nginx.virtualHosts
+      );
+      address =
+        location:
+        if location.proxyPass == null then
+          null
+        else
+          builtins.match "https?://([^/:]+):([0-9]+).*" location.proxyPass;
+    in
+    lib.unique (lib.filter (backend: backend != null) (map address locations));
+  onLoopback =
+    backend:
+    lib.elem (lib.head backend) [
+      "127.0.0.1"
+      "localhost"
+    ];
+  loopbackPorts = lib.concatMapStringsSep ", " lib.last (lib.filter onLoopback backends);
+  loopbackBackends = rule: lib.optionalString (loopbackPorts != "") rule;
+  otherBackends = lib.concatMapStringsSep "\n" (
+    backend: "ip daddr ${lib.head backend} tcp dport ${lib.last backend} accept"
+  ) (lib.filter (backend: !onLoopback backend) backends);
+
   securityTxt = pkgs.writeText "security.txt" ''
     Contact: mailto:security@ncrypt.at
     Expires: ${expires}
@@ -68,9 +97,39 @@ in
       defaults.email = "acme@ncrypt.at";
     };
 
-    # WireGuard clients reach the websites through the tunnel, and photos.nix
-    # proxies to the photo server in it.
-    systemd.services.nginx.serviceConfig.IPAddressAllow = host.wireguard.network;
+    # Nginx holds every TLS key and reads all traffic, and needs no connection
+    # of its own except to its backends. Everything else that its user starts
+    # is logged and rejected, on loopback too, where the resolver listens.
+    # Packets of the connections that clients opened pass.
+    networking.nftables.tables.nginx-egress = {
+      family = "inet";
+      content = ''
+        chain output {
+          type filter hook output priority filter; policy accept;
+          meta skuid ${uid} ct state new jump nginx
+        }
+
+        chain nginx {
+          ${loopbackBackends ''oifname "lo" tcp dport { ${loopbackPorts} } accept''}
+          ${otherBackends}
+          limit rate 10/minute log prefix "nginx-egress: "
+          meta l4proto tcp reject with tcp reset
+          reject
+        }
+      '';
+    };
+
+    systemd.services = {
+      # WireGuard clients reach the websites through the tunnel, and
+      # photos.nix proxies to the photo server in it.
+      nginx.serviceConfig.IPAddressAllow = host.wireguard.network;
+
+      # A connection that Nginx’s user starts has almost no innocent cause.
+      nginx-egress-check = import ../../lib/rejected-connections.nix {
+        prefix = "nginx-egress: ";
+        description = "Fail when the firewall rejected a connection that Nginx started";
+      };
+    };
 
     services.nginx = {
       enable = true;
