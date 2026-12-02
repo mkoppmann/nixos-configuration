@@ -1,0 +1,84 @@
+# Notifications about security-relevant events. Authentik mails the members of
+# the group `authentik Admins` at the addresses of their accounts, and shows
+# the notifications in its interface.
+version: 1
+metadata:
+  name: Apollo alerts
+
+entries:
+  # The bootstrap blueprint creates the group. A rule without a group notifies
+  # nobody and reports nothing.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        path: system/bootstrap.yaml
+      required: false
+  - model: authentik_core.group
+    id: admins
+    state: created
+    identifiers:
+      name: authentik Admins
+
+  - model: authentik_events.notificationtransport
+    id: alert-mail
+    identifiers:
+      name: Alert mail
+    attrs:
+      mode: email
+      email_subject_prefix: "[apollo] Authentik: "
+  - model: authentik_events.notificationtransport
+    id: alert-interface
+    identifiers:
+      name: Alert in the interface
+    attrs:
+      mode: local
+
+  # Logged changes are those that a request makes to a user, a group, a token,
+  # a device or any part of the configuration. Authentik evaluates this policy
+  # for every event, with the event’s user as the request’s user. If the
+  # expression raises an exception, the rule skips the event and no rule
+  # reports the exception, so the expression only reads. It leaves out
+  # `secret_rotate`: Authentik itself rotates the key of an API token that
+  # expires.
+  - model: authentik_policies_expression.expressionpolicy
+    id: security-relevant-event
+    identifiers:
+      name: Security-relevant event
+    attrs:
+      expression: |
+        event = request.context.get("event")
+        action = getattr(event, "action", None)
+        if action == "login":
+            return bool(getattr(request.user, "is_superuser", False))
+        if action == "model_updated":
+            context = getattr(event, "context", None)
+            model = context.get("model") if isinstance(context, dict) else None
+            if not isinstance(model, dict):
+                model = {}
+            # A login with a code saves the user’s device.
+            return not (
+                str(model.get("app")).startswith("authentik_stages_authenticator_")
+                and str(model.get("model_name")).endswith("device")
+            )
+        return action in (
+            "impersonation_started",
+            "model_created",
+            "model_deleted",
+            "secret_view",
+        )
+
+  - model: authentik_events.notificationrule
+    id: security-alerts
+    identifiers:
+      name: Security alerts
+    attrs:
+      severity: alert
+      destination_group: !KeyOf admins
+      transports:
+        - !KeyOf alert-mail
+        - !KeyOf alert-interface
+  - model: authentik_policies.policybinding
+    identifiers:
+      order: 0
+      policy: !KeyOf security-relevant-event
+      target: !KeyOf security-alerts
