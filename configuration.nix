@@ -10,6 +10,7 @@
     ./modules/system/dns.nix
     ./modules/system/impermanence.nix
     ./modules/system/kernel.nix
+    ./modules/system/loopback.nix
     ./modules/system/monitoring.nix
     ./modules/system/networking.nix
     ./modules/system/nix.nix

@@ -131,6 +131,15 @@ in
       };
     };
 
+    # Services call each other by their public names, which route over
+    # loopback.
+    networking.nftables.tables.loopback.content = ''
+      chain clients {
+        tcp dport { 80, 443 } accept
+        ${loopbackBackends "meta skuid ${uid} tcp dport { ${loopbackPorts} } accept"}
+      }
+    '';
+
     services.nginx = {
       enable = true;
 

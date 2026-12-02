@@ -26,7 +26,7 @@ sudo nixos-rebuild test --flake .#apollo
 
 Never use `path:.#apollo`: a `path:` flake copies untracked files from `/etc/nixos` into the world-readable Nix store.
 
-Apply changes to the network, the firewall or SSH with `sudo nixos-rebuild test --flake .#apollo` first, and keep a second session open. After activation, check `systemctl --failed` and application logins. A switch may restart Nginx and briefly interrupt every site. A system-generation rollback does not undo application data migrations.
+Apply changes to the network, the firewall or SSH with `sudo nixos-rebuild test --flake .#apollo` first, and keep a second session open. After activation, check `systemctl --failed` and application logins. `sudo journalctl -k -g 'loopback: |nginx-egress: '` lists the connections that the firewall rejected on loopback or from Nginx. Only root and a backend’s own clients reach its loopback port, so test one with `sudo curl`. A request without `sudo` is refused, and `loopback-check.service` mails about it. A switch may restart Nginx and briefly interrupt every site. A system-generation rollback does not undo application data migrations.
 
 To publish the server’s lockfile, copy `/etc/nixos/flake.lock` into the repository and commit it. It differs from Git’s only in the automatically updated inputs.
 

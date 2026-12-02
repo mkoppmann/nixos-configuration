@@ -58,11 +58,12 @@ nix shell nixpkgs#nix-diff -c nix-diff --skip-already-compared "$before" "$after
 
 The [VM tests](../tests/) boot the real modules and check behavior, not that the configuration equals itself. nixpkgs’ own tests can’t be extended, because their test scripts don’t merge. The tests therefore build minimal nodes around Apollo’s modules. The Authentik and Nextcloud sandboxes live in their own files for that reason: a test imports the sandbox without the rest of the service. The Pleroma test imports the whole module. [tests/sops.nix](../tests/sops.nix) provides a test key and encrypted values for secrets.
 
-[tests/apollo.nix](../tests/apollo.nix) boots the complete configuration instead: every module of [configuration.nix](../configuration.nix) on a fresh disk. The test fails in three cases:
+[tests/apollo.nix](../tests/apollo.nix) boots the complete configuration instead: every module of [configuration.nix](../configuration.nix) on a fresh disk. The test fails in four cases:
 
 - An activation step or a unit fails during boot.
 - A virtual host doesn’t answer through Nginx.
 - A response has no HSTS header, or more than one.
+- The firewall rejected a connection of a service on loopback, or one that Nginx started.
 
 This catches what neither the build nor the tests of single services see, such as a service that doesn’t start with its real settings. The test runs beside the other tests, which check behavior that booting doesn’t exercise. The machine differs from Apollo in what a VM can’t have:
 
@@ -86,6 +87,7 @@ The state is new on every run. The test therefore also shows whether the service
 - PHP-FPM’s master process runs as root and keeps the capabilities it needs to start its workers.
 - `IPAddressAllow` on a unit overrides an `IPAddressDeny` of its slice: systemd combines the lists of the unit and all its slices, and allow wins. Changing `system.slice` needs `overrideStrategy = "asDropin"`, because NixOS doesn’t ship that unit itself. The test driver’s commands also run in `system.slice`.
 - `PrivateNetwork` works for services that only listen on Unix sockets.
+- A service that opens a TCP connection on loopback needs a rule in the chain `clients` of the [loopback table](../modules/system/loopback.nix). Its module adds the rule, with the uid of its user and the port. Nginx’s rule follows from `proxyPass`. Without a rule, the client sees a refused connection, and the kernel log names the uid and the port in a line that starts with `loopback:`. On Apollo, `loopback-check.service` mails about that line within five minutes. The whole-system test only sees connections that happen during boot or its requests, so test a timer’s unit in a test of its own.
 
 ## Pitfalls
 

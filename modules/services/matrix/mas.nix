@@ -40,18 +40,6 @@ in
               }
             ];
           }
-          {
-            name = "internal";
-            resources = [
-              { name = "health"; }
-            ];
-            binds = [
-              {
-                host = "127.0.0.1";
-                port = 8092;
-              }
-            ];
-          }
         ];
       };
 
@@ -92,6 +80,15 @@ in
       };
     };
   };
+
+  # MAS runs as a dynamic user, which has no fixed uid. The rule names
+  # systemd’s whole range for dynamic users, so the other services with one
+  # reach Synapse’s port too.
+  networking.nftables.tables.loopback.content = ''
+    chain clients {
+      meta skuid 61184-65519 tcp dport 8008 accept
+    }
+  '';
 
   environment.persistence."/persist".directories = [
     "/var/lib/private/matrix-authentication-service"

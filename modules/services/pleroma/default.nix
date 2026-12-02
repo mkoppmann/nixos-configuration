@@ -9,11 +9,24 @@ let
   inherit (import ../../../lib/nginx-headers.nix) proxy-hsts;
 
   # Erlang’s node-to-node protocol, which pleroma_ctl uses, would listen on
-  # every interface. Pleroma’s node is named pleroma@127.0.0.1.
+  # every interface and on a port that changes with every start. Pleroma’s
+  # node is named pleroma@127.0.0.1. A range of ports, because pleroma_ctl
+  # starts a node of its own beside Pleroma’s.
+  distributionPorts = {
+    first = 4370;
+    last = 4379;
+  };
   distribution = {
     ERL_EPMD_ADDRESS = "127.0.0.1";
-    ERL_FLAGS = "-kernel inet_dist_use_interface {127,0,0,1}";
+    ERL_FLAGS = lib.concatStringsSep " " [
+      "-kernel"
+      "inet_dist_use_interface {127,0,0,1}"
+      "inet_dist_listen_min ${toString distributionPorts.first}"
+      "inet_dist_listen_max ${toString distributionPorts.last}"
+    ];
   };
+  # Erlang’s port mapper, which tells pleroma_ctl the node’s port.
+  epmdPort = 4369;
 
   socket = "/run/pleroma/http.sock";
 
@@ -291,6 +304,19 @@ in
   };
 
   users.groups.${config.services.pleroma.group}.members = [ config.services.nginx.user ];
+
+  # Pleroma and pleroma_ctl reach the port mapper and each other.
+  networking.nftables = {
+    tables.loopback.content = ''
+      chain clients {
+        meta skuid ${config.services.pleroma.user} tcp dport { ${toString epmdPort}, ${toString distributionPorts.first}-${toString distributionPorts.last} } accept
+      }
+    '';
+    # NixOS assigns Pleroma’s uid on Apollo, and the build has no such user.
+    preCheckRuleset = ''
+      sed 's/skuid ${config.services.pleroma.user} /skuid 0 /' -i ruleset.conf
+    '';
+  };
 
   environment.persistence."/persist".directories = [
     "/var/lib/pleroma"

@@ -10,6 +10,7 @@ The [monitoring module](../modules/system/monitoring.nix) reports problems by ma
 | ZFS event daemon | Pool and device errors and finished scrubs (monthly) |
 | `disk-space-check.timer`, daily | Fails, and so mails, while `rpool` or `/boot` is more than 80% full |
 | `nginx-egress-check.timer`, every five minutes | Fails, and so mails, when the firewall rejected a connection that Nginx’s user started. The mail quotes the log lines. |
+| `loopback-check.timer`, every five minutes | Fails, and so mails, when the firewall rejected a connection on loopback. The mail quotes the log lines, which name the uid and the port. Either a service lacks a rule, or a process tried a port of another service. |
 | `authentik-update-check.timer`, daily | Fails, and so mails, while authentik-nix offers another Authentik release than the pinned one |
 | `pinned-inputs-check.timer`, Mondays | Fails, and so mails, while the pinned flake inputs are behind their branches. The mail lists the newest commits. |
 | `pending-reboot-check.timer`, Mondays | Fails, and so mails, while the booted kernel, kernel modules, initrd or boot parameters differ from the current system’s. Only a reboot applies them. |

@@ -130,6 +130,13 @@ in
 
   users.groups.matrix-synapse.members = [ config.services.nginx.user ];
 
+  # Synapse asks MAS about every access token.
+  networking.nftables.tables.loopback.content = ''
+    chain clients {
+      meta skuid ${toString config.users.users.matrix-synapse.uid} tcp dport 8091 accept
+    }
+  '';
+
   environment.persistence."/persist".directories = [
     "/var/lib/matrix-synapse"
   ];
