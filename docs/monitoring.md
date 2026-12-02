@@ -21,6 +21,12 @@ A service that `Restart=` restarts only fails once it hits its restart limit. AC
 
 Apollo cannot report its own outage. healthchecks.io notices missing pings when Apollo is down or offline. It notifies through channels configured there, independent of Apollo, so its alerts also arrive while Apollo’s mail is broken. Its ping URLs are the sops secrets `healthchecks_backup_url` and `healthchecks_heartbeat_url`.
 
+## Logins
+
+A failure mail reports a broken service. An SSH login breaks nothing, is rare on Apollo and is what an intruder would cause.
+
+Every SSH login sends a mail to `admin@ncrypt.at` with the user and the client’s address. The [SSH module](../modules/system/ssh.nix) adds a rule to the PAM service `sshd`. PAM sends the mail before the session opens, so the session can’t stop the mail. If the mail fails, the login continues and `ssh-login-mail` writes a line to the journal. A mail server that doesn’t answer delays the login by up to 20 seconds.
+
 ## Checks from outside
 
 A unit can run while its service is broken for users. Gatus therefore runs on the monitoring host, a machine outside Apollo. Every five minutes it requests each web host over HTTPS, the way users reach it. [gatus/config.yaml](../gatus/config.yaml) holds one check per host. A check fails when the status or the body of the response is wrong, or when the certificate expires within seven days. Where an application has one, the check requests a URL that reports the application’s health. The other checks request a URL whose answer is known.
@@ -71,4 +77,6 @@ printf 'Subject: Test\n\nTest\n' | sudo msmtp admin@ncrypt.at
 # Simulate a failure report.
 sudo systemctl start notify-failure@test.service
 journalctl -u 'notify-failure@*' --since today
+# Mails about SSH logins that Apollo could not send.
+journalctl -t ssh-login-mail
 ```
