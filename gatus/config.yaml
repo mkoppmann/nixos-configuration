@@ -1,0 +1,213 @@
+# Gatus requests every web host of Apollo from outside, the way users reach
+# them. docs/monitoring.md describes how the monitoring host runs it.
+
+alerting:
+  email:
+    host: "${SMTP_HOST}"
+    port: ${SMTP_PORT}
+    from: "${SMTP_FROM}"
+    password: "${SMTP_PASSWORD}"
+    to: "admin@ncrypt.at"
+    default-alert:
+      failure-threshold: 2
+      success-threshold: 1
+      send-on-resolved: true
+
+# Every check of a web host merges these settings.
+x-check: &check
+  interval: 5m
+  alerts:
+    - type: email
+
+# Hosts that only redirect: the check wants the redirect itself, not its
+# target, which has a check of its own.
+x-redirect: &redirect
+  <<: *check
+  client:
+    ignore-redirect: true
+
+# The name of a check is its host. The flake check `gatus-config` fails while
+# the hosts differ from dns/hosts.json.
+endpoints:
+  - name: auth.matrix.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://auth.matrix.ncrypt.at/.well-known/openid-configuration"
+    conditions:
+      - "[STATUS] == 200"
+      - "has([BODY].authorization_endpoint) == true"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: budget.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://budget.ncrypt.at/account/needs-bootstrap"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].status == ok"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: chat.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://chat.ncrypt.at/config.json"
+    conditions:
+      - "[STATUS] == 200"
+      - "has([BODY].default_server_config) == true"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: cloud.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://cloud.ncrypt.at/status.php"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].installed == true"
+      - "[BODY].maintenance == false"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: communicating.cypherpunk.observer
+    <<: *check
+    group: Services
+    url: "https://communicating.cypherpunk.observer/api/v1/instance"
+    conditions:
+      - "[STATUS] == 200"
+      - "has([BODY].version) == true"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: idp.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://idp.ncrypt.at/-/health/ready/"
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: matrix.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://matrix.ncrypt.at/_matrix/client/versions"
+    conditions:
+      - "[STATUS] == 200"
+      - "has([BODY].versions) == true"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  # Nginx answers 404 outside /media and /proxy, so this check covers Nginx
+  # and the certificate only.
+  - name: media.communicating.cypherpunk.observer
+    <<: *check
+    group: Services
+    url: "https://media.communicating.cypherpunk.observer/"
+    conditions:
+      - "[STATUS] == 404"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  # Matrix discovery, which federation with other servers starts from.
+  - name: ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://ncrypt.at/.well-known/matrix/server"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == pat(*matrix.ncrypt.at:443*)"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  # The answer comes from the photo server, through Apollo and the tunnel.
+  - name: photos.mkoppmann.at
+    <<: *check
+    group: Services
+    url: "https://photos.mkoppmann.at/api/server/ping"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].res == pong"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: pw.ncrypt.at
+    <<: *check
+    group: Services
+    url: "https://pw.ncrypt.at/alive"
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: cypherpunk.observer
+    <<: *redirect
+    group: Websites
+    url: "https://cypherpunk.observer/"
+    conditions:
+      - "[STATUS] == 301"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: mkoppmann.at
+    <<: *redirect
+    group: Websites
+    url: "https://mkoppmann.at/"
+    conditions:
+      - "[STATUS] == 301"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: mta-sts.cypherpunk.observer
+    <<: *check
+    group: Websites
+    url: "https://mta-sts.cypherpunk.observer/.well-known/mta-sts.txt"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == pat(version: STSv1*)"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: mta-sts.mkoppmann.at
+    <<: *check
+    group: Websites
+    url: "https://mta-sts.mkoppmann.at/.well-known/mta-sts.txt"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == pat(version: STSv1*)"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: wtcvss.mkoppmann.at
+    <<: *check
+    group: Websites
+    url: "https://wtcvss.mkoppmann.at/"
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: www.cypherpunk.observer
+    <<: *check
+    group: Websites
+    url: "https://www.cypherpunk.observer/"
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  # Apollo counts the page views of this host. Its visit log takes a client
+  # that calls itself a monitor for a program, not for a reader.
+  - name: www.mkoppmann.at
+    <<: *check
+    group: Websites
+    url: "https://www.mkoppmann.at/"
+    headers:
+      User-Agent: Gatus (monitor)
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  - name: www.ncrypt.at
+    <<: *check
+    group: Websites
+    url: "https://www.ncrypt.at/"
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+
+  # healthchecks.io alerts when these requests stop, so a silent monitor
+  # doesn’t pass for a healthy Apollo. The URL is a secret.
+  - name: healthchecks.io
+    group: Monitor
+    url: "${HEALTHCHECKS_PING_URL}"
+    interval: 5m
+    ui:
+      hide-url: true
+      hide-hostname: true
+    conditions:
+      - "[STATUS] == 200"

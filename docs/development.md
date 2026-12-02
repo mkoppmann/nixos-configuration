@@ -22,6 +22,7 @@ nix flake check --no-build --all-systems
 - `nginx -t` on the generated Nginx configuration.
 - Formatting and lints.
 - The DNS records.
+- The Gatus configuration.
 - The encrypted secrets.
 - The targets of Markdown links.
 

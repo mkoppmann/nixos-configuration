@@ -52,6 +52,7 @@ Paths below are configured readers or boot inputs. Files beneath persisted servi
 | `/run/secrets/borg_passphrase` | sops secret `borg_passphrase` for the Borg repository | `root:root 0400`. A new value cannot unlock existing archives. Copy in KeePass. |
 | `/run/secrets/borg_ssh_key` | sops secret `borg_ssh_key`: SSH client key authorised on the Storage Box, with trailing newline | `root:root 0400`. Copy in KeePass. |
 | `/run/secrets/healthchecks_backup_url`, `/run/secrets/healthchecks_heartbeat_url` | sops secrets: healthchecks.io ping URLs. Anyone holding one can fake a ping. | `root:root 0400`. The heartbeat unit gets its URL with `LoadCredential`, and curl reads both from standard input. |
+| `.env` in Gatus’ project on the monitoring host | Not in sops: the healthchecks.io ping URL of Gatus and the password of its mail account, as [monitoring](monitoring.md#running-gatus) describes | Readable by the operator only. Compose passes the values to the container. |
 | `/run/secrets/reporting_smtp_password` | sops secret `reporting_smtp_password`: password for `reporting@ncrypt.at` | `root:root 0400`. msmtp reads it, so only root can send reports. |
 | `/run/secrets/wireguard_private_key` | sops secret `wireguard_private_key` | `root:root 0400`. Changing it requires peer coordination. |
 | `/run/secrets/wireguard_psk_peer2` … `wireguard_psk_peer6` | sops secrets with the preshared key of each WireGuard peer, named after the last octet of its address | `root:root 0400`. Each must match the peer’s client configuration. |

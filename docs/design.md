@@ -89,6 +89,7 @@ ZFS encryption protects disks at rest, not against a provider with access to the
 ## Data, backups and monitoring
 
 - Upstream modules instead of custom code. Backups use the `borgbackup` module with one atomic ZFS snapshot. Alerts are a failure mail for every service, ZFS events, a disk space check and healthchecks.io for missing pings.
+- Checks from outside, configured here. Apollo’s own alerts don’t see a service that runs but is broken for users, so Gatus requests every web host from a machine outside Apollo. That machine isn’t part of this repository. Its checks follow the virtual hosts, so [gatus/](../gatus/) holds them and a flake check compares both. The repository declares the container, not the machine. Gatus stores nothing: a restart empties its status page, and the monitoring host has no state to back up. healthchecks.io watches Gatus as it watches Apollo. A dashboard or metrics on Apollo would go down with Apollo.
 - Database dumps instead of the live cluster in backups. Restores need no PostgreSQL of the same version. The dumps only exist while the backup runs, so the local snapshots don’t keep a week of them.
 - Off-site copies. The Storage Box keeps snapshots that Apollo can’t delete. Local snapshots are for mistakes, not a backup.
 - No access logs. Nobody reads them, and they would hold the addresses of every visitor. The personal website counts page views without address or user agent, which is enough for trends.
