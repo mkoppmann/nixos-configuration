@@ -38,6 +38,12 @@ pkgs.testers.runNixOSTest {
 
       environment.persistence = lib.mkForce { };
       environment.systemPackages = [ pkgs.dig ];
+      # Stands for msmtp and keeps every mail.
+      security.wrappers.sendmail = {
+        source = pkgs.writeShellScript "sendmail" "cat >> /run/mails";
+        owner = "root";
+        group = "root";
+      };
       # A name that only this resolver knows.
       services.unbound.settings.server = {
         local-zone = [ ''"probe.test." static'' ];
@@ -208,6 +214,15 @@ pkgs.testers.runNixOSTest {
 
     with subtest("Classical key exchange is refused"):
         client.fail("${ssh} -i /root/declared -o KexAlgorithms=curve25519-sha256 mcp@${wireguard.address} true")
+
+    with subtest("Only a login sends a mail, before the session starts"):
+        subject = "Subject: [server] SSH login of mcp from ${clientAddress}"
+        # The one login above. The refused ones sent nothing.
+        assert server.succeed("grep -c ^Subject: /run/mails").strip() == "1"
+        server.succeed(f"grep -Fx '{subject}' /run/mails")
+        # The session’s own command already finds the mail about it.
+        mails = client.succeed("${ssh} -i /root/declared mcp@${wireguard.address} grep -c ^Subject: /run/mails")
+        assert mails.strip() == "2", mails
 
     with subtest("Unknown host names get no response"):
         client.succeed("curl -sf -H 'Host: known.test' http://server/ | grep -q known")
