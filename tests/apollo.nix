@@ -45,6 +45,16 @@ let
 
   # Their backends run on other machines.
   remoteBackends = [ "photos.mkoppmann.at" ];
+
+  # Says whether a TCP connection to this loopback port opens. It always
+  # succeeds, so a refused connection leaves no failed unit behind.
+  connect = pkgs.writeShellScript "connect" ''
+    if ${pkgs.coreutils}/bin/timeout 5 ${pkgs.bash}/bin/bash -c "</dev/tcp/127.0.0.1/$1" 2>/dev/null; then
+      echo open
+    else
+      echo closed
+    fi
+  '';
 in
 # Apollo’s complete configuration on a fresh disk, with generated secrets, a
 # test certificate authority and no network beyond the machine itself.
@@ -254,6 +264,40 @@ pkgs.testers.runNixOSTest {
           missing = apollo.succeed("curl -sS -o /dev/null -D - https://idp.ncrypt.at/static/dist/chunks/missing.js").lower()
           assert missing.startswith("http/1.1 404"), missing
           assert "cache-control:" not in missing, missing
+
+      with subtest("No service ran into the connection rules"):
+          apollo.fail("journalctl -k | grep -e 'kernel: loopback: ' -e 'kernel: nginx-egress: '")
+
+      with subtest("Loopback ports accept only their clients"):
+          ports = {
+              "Vaultwarden": 8222,
+              "Actual": 5006,
+              "Authentik": 9443,
+              "Authentik without TLS": 9000,
+              "MAS": 8091,
+              "Synapse": 8008,
+          }
+          clients = {
+              "nginx": ["Vaultwarden", "Actual", "Authentik", "MAS"],
+              "matrix-synapse": ["MAS"],
+              # Stands for MAS, which has no fixed uid.
+              "a dynamic user": ["Synapse"],
+              "pleroma": [],
+          }
+
+          def connects(user, port):
+              if user == "a dynamic user":
+                  run = "systemd-run --quiet --wait --pipe -p DynamicUser=yes"
+              else:
+                  run = f"runuser -u {user} --"
+              return apollo.succeed(f"{run} ${connect} {port}").strip() == "open"
+
+          for backend, port in ports.items():
+              # Root shows that the backend listens.
+              apollo.succeed(f"${connect} {port} | grep -Fx open")
+              for user, allowed in clients.items():
+                  assert connects(user, port) == (backend in allowed), f"{user} to {backend}"
+          apollo.wait_until_succeeds("journalctl -k | grep -q 'kernel: loopback: .* DPT=8222 '")
 
       with subtest("A freshly booted system needs no reboot"):
           apollo.succeed("systemctl start pending-reboot-check.service")

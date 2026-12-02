@@ -20,6 +20,7 @@ pkgs.testers.runNixOSTest {
         inputs.impermanence.nixosModules.impermanence
         ../modules/system/dns.nix
         ../modules/system/kernel.nix
+        ../modules/system/loopback.nix
         ../modules/services/nginx.nix
         ../modules/system/ssh.nix
         ../modules/system/wireguard.nix

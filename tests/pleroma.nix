@@ -33,7 +33,10 @@ pkgs.testers.runNixOSTest {
         inputs.impermanence.nixosModules.impermanence
         ../modules/services/pleroma
         ../modules/services/postgresql.nix
+        ../modules/system/loopback.nix
       ];
+
+      networking.nftables.enable = true;
 
       environment.persistence = lib.mkForce { };
       virtualisation.memorySize = 3072;
@@ -90,5 +93,22 @@ pkgs.testers.runNixOSTest {
             "journalctl -u pleroma -u pleroma-prune"
             " | grep -i -E 'operation not permitted|read-only file system|status=31/SYS'"
         )
+
+    with subtest("Only Pleroma reaches Erlang’s ports"):
+        # The test starts the check itself.
+        machine.succeed("systemctl stop loopback-check.timer")
+        machine.fail("journalctl -k | grep 'kernel: loopback: '")
+        for listener in machine.succeed("ss -Htlnp | grep -E 'beam|epmd'").splitlines():
+            port = int(listener.split()[3].rsplit(":", 1)[1])
+            assert 4369 <= port <= 4379, listener
+            connect = f"timeout 5 bash -c '</dev/tcp/127.0.0.1/{port}'"
+            if " 127.0.0.1:" in listener:
+                machine.succeed(connect)
+                machine.fail(f"runuser -u nobody -- {connect}")
+        machine.wait_until_succeeds("journalctl -k | grep -q 'kernel: loopback: .* DPT=4369 '")
+
+    with subtest("A rejected connection on loopback fails the check once"):
+        machine.fail("systemctl start loopback-check.service")
+        machine.succeed("systemctl start loopback-check.service")
   '';
 }

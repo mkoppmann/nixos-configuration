@@ -11,10 +11,10 @@ The declarations are in [service modules](../modules/services/), [system modules
 | Actual | `budget.ncrypt.at` → `127.0.0.1:5006` | Package from the unstable input. Authentik OIDC. SQLite and budget files in `/var/lib/actual`. |
 | Authentik | `idp.ncrypt.at` → HTTPS `localhost:9443` | PostgreSQL `authentik`. Migration and worker services. Media and SMTP. LDAP and RADIUS disabled. Listens on loopback only. |
 | Matrix Synapse | `matrix.ncrypt.at` → `/run/matrix-synapse/nginx.sock` | Server identity `ncrypt.at`. PostgreSQL `matrix-synapse`. Media and signing keys. MAS, which uses the client API on `127.0.0.1:8008`. Database compressor. |
-| Matrix Authentication Service | `auth.matrix.ncrypt.at` → `127.0.0.1:8091`, which Synapse uses as well | PostgreSQL `matrix-authentication-service`. Internal health port `8092`. Encryption and signing keys. SMTP. Local passwords disabled. |
+| Matrix Authentication Service | `auth.matrix.ncrypt.at` → `127.0.0.1:8091`, which Synapse uses as well | PostgreSQL `matrix-authentication-service`. Encryption and signing keys. SMTP. Local passwords disabled. |
 | Element Web | `chat.ncrypt.at` | Nix-store frontend configured for the `ncrypt.at` homeserver |
 | Nextcloud | `cloud.ncrypt.at`, package selection `nextcloud35` | PostgreSQL `nextcloud`. Redis, PHP-FPM, notify-push and cron, all on Unix sockets. Files and mutable configuration. `cloud.ncrypt.at` resolves to loopback on Apollo, so the push daemon reaches Nextcloud through Nginx there. |
-| Pleroma | `communicating.cypherpunk.observer` → `/run/pleroma/http.sock` | PostgreSQL `pleroma`. Uploads, static files and runtime secrets. The Erlang distribution that `pleroma_ctl` uses listens on loopback only, with the cookie from `/var/lib/pleroma/.cookie`. The metrics server is off. |
+| Pleroma | `communicating.cypherpunk.observer` → `/run/pleroma/http.sock` | PostgreSQL `pleroma`. Uploads, static files and runtime secrets. The Erlang distribution that `pleroma_ctl` uses listens on loopback only, on the ports `4370`–`4379`, with the cookie from `/var/lib/pleroma/.cookie`. The metrics server is off. |
 | Vaultwarden | `pw.ncrypt.at` → `127.0.0.1:8222` | PostgreSQL `vaultwarden`. Attachments, sends, keys and SMTP. WebSocket forwarding enabled. |
 | Photo proxy | `photos.mkoppmann.at` → `10.100.0.2:2283` | Upstream reached through WireGuard. Its database and media are outside Apollo’s backup coverage. |
 
@@ -56,7 +56,7 @@ Nix builds both sites from their repositories with their own locked nixpkgs, and
 | IPv4 | `152.53.35.165/22`, gateway `152.53.32.1` |
 | IPv6 | `2a0a:4cc0:100:23::bad:c0de/64`, gateway `fe80::1` on `ens3` |
 | DNS resolver | [Unbound](../modules/system/dns.nix) on `127.0.0.1`, `::1` and `10.100.0.1`. It forwards over TLS to `dot1.applied-privacy.net` and resolves directly from the authoritative servers if that fails. For WireGuard clients it answers `idp.ncrypt.at` with `10.100.0.1` and without IPv6 address, so Authentik sees WireGuard clients by their tunnel address. |
-| Firewall | nftables. Public: TCP `80`, `443`, UDP `51820`. On `wg0` only: TCP `22`, TCP and UDP `53`. Forwarded: only from `wg0` to `ens3` and the replies. Outbound: Nginx’s user opens connections only to its backends. The initrd has no firewall, and its unlock SSH listens on TCP `2222`. |
+| Firewall | nftables. Public: TCP `80`, `443`, UDP `51820`. On `wg0` only: TCP `22`, TCP and UDP `53`. Forwarded: only from `wg0` to `ens3` and the replies. Outbound: Nginx’s user opens connections only to its backends. On loopback: new TCP connections only where a [rule](../modules/system/loopback.nix) allows the client’s user and the port, and for root. The initrd has no firewall, and its unlock SSH listens on TCP `2222`. |
 | WireGuard | `wg0`, `10.100.0.1/24`. Peers `peer2`–`peer6` at `10.100.0.2`–`10.100.0.6`, each with a preshared key. Peers reach Apollo and the internet, but not each other, and the internet doesn’t reach them through Apollo. |
 | NAT | NixOS-managed NAT from `wg0` through `ens3` |
 | Administrator | `mcp`, wheel member, Fish shell, password hash from sops |
