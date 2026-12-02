@@ -1,2 +1,4 @@
 result
 result-*
+# Gatus’ secrets beside its Compose file.
+gatus/.env

@@ -1,0 +1,28 @@
+# Gatus on the monitoring host. Compose reads the variables from `.env` beside
+# this file. The file keeps to what an app for Compose projects accepts: no
+# variable that must be set, and the short form of the volume.
+services:
+  gatus:
+    image: ghcr.io/twin/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # A resolver that doesn’t depend on Apollo: Gatus must find its mail
+    # server while Apollo is down, and Apollo’s resolver answers some hosts
+    # with their tunnel address.
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    ports:
+      - "8080:8080"
+    environment:
+      HEALTHCHECKS_PING_URL: ${HEALTHCHECKS_PING_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_FROM: ${SMTP_FROM}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro

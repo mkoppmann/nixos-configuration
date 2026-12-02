@@ -19,6 +19,48 @@ A service that `Restart=` restarts only fails once it hits its restart limit. AC
 
 Apollo cannot report its own outage. healthchecks.io notices missing pings when Apollo is down or offline. It notifies through channels configured there, independent of Apollo, so its alerts also arrive while Apollo’s mail is broken. Its ping URLs are the sops secrets `healthchecks_backup_url` and `healthchecks_heartbeat_url`.
 
+## Checks from outside
+
+A unit can run while its service is broken for users. Gatus therefore runs on the monitoring host, a machine outside Apollo. Every five minutes it requests each web host over HTTPS, the way users reach it. [gatus/config.yaml](../gatus/config.yaml) holds one check per host. A check fails when the status or the body of the response is wrong, or when the certificate expires within seven days. Where an application has one, the check requests a URL that reports the application’s health. The other checks request a URL whose answer is known.
+
+After two failed checks in a row, Gatus mails `admin@ncrypt.at` through a mail account that doesn’t depend on Apollo. It mails again when the check passes. Gatus also requests a healthchecks.io ping URL every five minutes, so healthchecks.io alerts when the monitoring host goes silent.
+
+Gatus keeps its results in memory. Its status page on port 8080 of the monitoring host starts empty after every restart. A restart also forgets which checks failed, so no mail reports their recovery. The page needs no login and shows neither the ping URL nor a password.
+
+The flake check `gatus-config` starts the Gatus of nixpkgs with the configuration. It fails while Gatus rejects the configuration or ignores the mail alerts. It also fails while the checked hosts differ from [dns/hosts.json](../dns/hosts.json), so a new virtual host needs a check.
+
+### Running Gatus
+
+The monitoring host needs Docker Compose, from its command line or from an app that runs Compose projects. It needs neither Git nor Nix. The project is one directory with three files: copies of [compose.yaml](../gatus/compose.yaml) and [config.yaml](../gatus/config.yaml), and `.env`. `compose.yaml` pins the image by digest and takes these variables from `.env`:
+
+| Variable | Value |
+| --- | --- |
+| `HEALTHCHECKS_PING_URL` | Ping URL of a healthchecks.io check with a period of five minutes. Anyone holding it can fake a ping. |
+| `SMTP_HOST`, `SMTP_PORT` | Mail server for the alerts |
+| `SMTP_FROM` | Sender address, which is also the login name |
+| `SMTP_PASSWORD` | Password of that account |
+
+Only the operator may read `.env`. Gatus inserts the values into the text of its configuration. A value with a quote, a backslash or a dollar sign can therefore arrive changed. Compose doesn’t report a missing variable. Gatus then rejects its configuration or ignores the mail settings. Copy `config.yaml` before the first start, because Docker creates a directory in place of a missing file.
+
+If one of the two files changes in the repository, copy it to the project again. Then create the container again and read its log. The container keeps the configuration that it started with. An app has its own controls for both steps. With the command line, in the project’s directory:
+
+```bash
+docker compose up -d --force-recreate
+docker compose logs gatus | grep -o 'configuredProviders=[^;]*'
+```
+
+The log must contain `configuredProviders=[email]`. Gatus ignores mail settings that are incomplete, and then sends no alert. The line doesn’t show that the mail server accepts the login. After the first start and after every change of the mail settings, test the alert:
+
+1. In the project’s `config.yaml`, change the expected status of one check to a wrong value.
+2. Create the container again and wait for the mail, which comes after two checks.
+3. Restore the file and create the container again. No mail reports the recovery, because the restart cleared the failed check.
+
+No check reports a newer Gatus release. To update, set the new tag and its digest in `compose.yaml`. Any machine with Docker prints the digest:
+
+```bash
+docker buildx imagetools inspect ghcr.io/twin/gatus:TAG | grep -m1 Digest
+```
+
 ## Commands
 
 ```bash

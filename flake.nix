@@ -156,6 +156,47 @@
                 pkgs = nixpkgs.legacyPackages.x86_64-linux;
                 inherit (self.nixosConfigurations.apollo.config.services.nextcloud) package;
               };
+              # Gatus accepts its configuration, with the mail alerts, and has
+              # one check for every web host. Gatus has no mode that only
+              # validates, so the check starts it. Only on Linux: the build
+              # sandbox there has no network, so Gatus reaches no host.
+              gatus-config =
+                let
+                  pkgs = nixpkgs.legacyPackages.x86_64-linux;
+                in
+                pkgs.runCommand "gatus-config"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.gatus
+                      pkgs.jq
+                      pkgs.yq-go
+                    ];
+                    GATUS_CONFIG_PATH = "${self}/gatus/config.yaml";
+                    HEALTHCHECKS_PING_URL = "https://ping.invalid/";
+                    SMTP_HOST = "smtp.invalid";
+                    SMTP_PORT = "465";
+                    SMTP_FROM = "gatus@smtp.invalid";
+                    SMTP_PASSWORD = "password";
+                  }
+                  ''
+                    yq --yaml-fix-merge-anchor-to-spec --output-format json "$GATUS_CONFIG_PATH" > config.json
+                    jq --exit-status --slurpfile dns ${self}/dns/hosts.json '
+                      [.endpoints[] | select(.url | startswith("https://")) | .url | split("/")[2]] as $hosts
+                      | if ($hosts | sort) == $dns[0].hosts then true
+                        else "The checks differ from dns/hosts.json: \($hosts | sort)" | halt_error end
+                    ' config.json > /dev/null
+
+                    # Gatus rejects a broken configuration before it listens,
+                    # and only logs when it ignores an alert provider.
+                    gatus > log 2>&1 &
+                    until grep -q "Listening on" log; do
+                      kill -0 $! 2> /dev/null || { cat log; exit 1; }
+                      sleep 1
+                    done
+                    kill $!
+                    grep -F "configuredProviders=[email]" log || { cat log; exit 1; }
+                    touch $out
+                  '';
             };
           };
     };
