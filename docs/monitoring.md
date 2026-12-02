@@ -21,11 +21,21 @@ A service that `Restart=` restarts only fails once it hits its restart limit. AC
 
 Apollo cannot report its own outage. healthchecks.io notices missing pings when Apollo is down or offline. It notifies through channels configured there, independent of Apollo, so its alerts also arrive while Apollo’s mail is broken. Its ping URLs are the sops secrets `healthchecks_backup_url` and `healthchecks_heartbeat_url`.
 
-## Logins
+## Logins and changes
 
-A failure mail reports a broken service. An SSH login breaks nothing, is rare on Apollo and is what an intruder would cause.
+A failure mail reports a broken service. SSH and Authentik also mail about events that are rare on Apollo and that an intruder would cause.
 
 Every SSH login sends a mail to `admin@ncrypt.at` with the user and the client’s address. The [SSH module](../modules/system/ssh.nix) adds a rule to the PAM service `sshd`. PAM sends the mail before the session opens, so the session can’t stop the mail. If the mail fails, the login continues and `ssh-login-mail` writes a line to the journal. A mail server that doesn’t answer delays the login by up to 20 seconds.
+
+The [alerts blueprint](../modules/services/authentik/alerts.yaml) makes Authentik notify about these events:
+
+- A superuser signs in.
+- A request creates, changes or deletes a user, a group, a token or a part of the configuration, such as an application, a provider, a flow or a policy.
+- A request adds or deletes a device for the second factor.
+- A user starts to impersonate another user.
+- A user views a token’s key, or views or downloads a certificate or its private key.
+
+Authentik mails the members of its group `authentik Admins` from `idp@ncrypt.at`, at the addresses of their accounts. A member without an address gets no mail. Authentik also shows each notification in its interface. It doesn’t notify about a failed login, which anyone can cause, or about the login of another user. A login with a code changes the user’s device, so the rule leaves out changes to an existing device. A blueprint changes objects without a request, so a deploy sends no mail.
 
 ## Checks from outside
 
@@ -80,3 +90,5 @@ journalctl -u 'notify-failure@*' --since today
 # Mails about SSH logins that Apollo could not send.
 journalctl -t ssh-login-mail
 ```
+
+To test Authentik’s mail, open the notification transport `Alert mail` in the admin interface and use its test action. Authentik then sends a notification to the signed-in user.

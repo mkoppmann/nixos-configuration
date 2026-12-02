@@ -56,7 +56,7 @@ nix shell nixpkgs#nix-diff -c nix-diff --skip-already-compared "$before" "$after
 
 ## Tests
 
-The [VM tests](../tests/) boot the real modules and check behavior, not that the configuration equals itself. nixpkgs’ own tests can’t be extended, because their test scripts don’t merge. The tests therefore build minimal nodes around Apollo’s modules. The Authentik and Nextcloud sandboxes live in their own files for that reason: a test imports the sandbox without the rest of the service. The Pleroma test imports the whole module. [tests/sops.nix](../tests/sops.nix) provides a test key and encrypted values for secrets.
+The [VM tests](../tests/) boot the real modules and check behavior, not that the configuration equals itself. nixpkgs’ own tests can’t be extended, because their test scripts don’t merge. The tests therefore build minimal nodes around Apollo’s modules. The Authentik and Nextcloud sandboxes live in their own files for that reason: a test imports the sandbox without the rest of the service. The Authentik test also loads the alerts blueprint. The Pleroma test imports the whole module. [tests/sops.nix](../tests/sops.nix) provides a test key and encrypted values for secrets.
 
 [tests/apollo.nix](../tests/apollo.nix) boots the complete configuration instead: every module of [configuration.nix](../configuration.nix) on a fresh disk. The test fails in four cases:
 
@@ -93,7 +93,7 @@ The state is new on every run. The test therefore also shows whether the service
 
 - A switch inside `nixos-upgrade.service` reloads that unit, so its pre-start and post-start steps can come from different generations.
 - Git run as root in `/etc/nixos` leaves root-owned files. The next automatic update fails when `deploy` can’t write them.
-- Authentik blueprints: policy bindings that target a flow stage binding need `!KeyOf`, not `!Find`. Blueprints must be real files inside the blueprint directory. Authentik rejects symlinks into other store paths.
+- Authentik blueprints: policy bindings that target a flow stage binding need `!KeyOf`, not `!Find`. Blueprints must be real files inside the blueprint directory. Authentik rejects symlinks into other store paths. A notification rule without `destination_group` notifies nobody, and `!Find` returns nothing for a group that doesn’t exist yet. If a policy of a notification rule raises an exception, the rule skips the event, and no rule reports the exception.
 - `ak shell` output passes through a terminal and can carry invisible prefixes. Extract values with `grep -o`.
 - `pleroma_ctl` exits successfully when a database query fails. Check its output for `QUERY ERROR`.
 - Pleroma counts posts per instance with a trigger on `activities`. A transaction that deletes or inserts a `Create` activity locks the instance’s row in `counter_cache` until it ends. A long transaction therefore blocks incoming posts.
