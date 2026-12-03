@@ -134,7 +134,15 @@ in
         prefix = "nginx-egress: ";
         description = "Fail when the firewall rejected a connection that Nginx started";
       };
-    };
+    }
+    # A failed order fails its unit, and the failure sends a mail. The daily
+    # timer starts the next order. With a restart, the unit would never fail.
+    // lib.mapAttrs' (
+      cert: _:
+      lib.nameValuePair "acme-order-renew-${cert}" {
+        serviceConfig.Restart = lib.mkForce "no";
+      }
+    ) config.security.acme.certs;
 
     # Services call each other by their public names, which route over
     # loopback.
