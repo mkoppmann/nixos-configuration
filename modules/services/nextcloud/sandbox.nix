@@ -48,6 +48,9 @@ in
         ProtectSystem = lib.mkForce "strict";
         RestrictAddressFamilies = lib.mkForce sandbox.RestrictAddressFamilies;
         MemoryDenyWriteExecute = lib.mkForce true;
+        # The pool’s own setting answers a call outside the filter with an
+        # error instead.
+        SystemCallErrorNumber = lib.mkForce "kill";
         ReadWritePaths = [ cfg.datadir ];
         CapabilityBoundingSet = lib.mkForce [
           "CAP_CHOWN"

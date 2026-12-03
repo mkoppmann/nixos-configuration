@@ -41,6 +41,8 @@ pkgs.testers.runNixOSTest {
         for unit in ("phpfpm-nextcloud", "nextcloud-cron", "nextcloud-notify_push"):
             machine.succeed(f"systemctl show -P ProtectSystem {unit}.service | grep -Fx strict")
             machine.succeed(f"systemctl show -P MemoryDenyWriteExecute {unit}.service | grep -Fx yes")
+            # The kernel kills a process that makes a call outside the filter.
+            machine.fail(f"systemctl show -P SystemCallErrorNumber {unit}.service | grep -Fx EPERM")
         capabilities = machine.succeed("systemctl show -P CapabilityBoundingSet phpfpm-nextcloud.service").split()
         expected = ["cap_chown", "cap_dac_override", "cap_kill", "cap_setgid", "cap_setuid"]
         assert sorted(capabilities) == expected, capabilities
