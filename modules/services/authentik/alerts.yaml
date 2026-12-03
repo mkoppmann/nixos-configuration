@@ -34,7 +34,7 @@ entries:
       mode: local
 
   # Logged changes are those that a request makes to a user, a group, a token,
-  # a device or any part of the configuration. Authentik evaluates this policy
+  # a device, or any part of the configuration. Authentik evaluates this policy
   # for every event, with the event’s user as the request’s user. If the
   # expression raises an exception, the rule skips the event and no rule
   # reports the exception, so the expression only reads. It leaves out
