@@ -5,7 +5,7 @@ rec {
     add_header Strict-Transport-Security "max-age=31536000; includeSubdomains; preload" always;
   '';
 
-  # For proxied hosts: Nginx also answers by itself, with redirects, errors
+  # For proxied hosts: Nginx also answers by itself, with redirects, errors,
   # and rate limits, and a backend’s own header would arrive twice. A location
   # with its own proxy_hide_header must repeat that line.
   proxy-hsts = hsts + ''

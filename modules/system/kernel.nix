@@ -2,7 +2,7 @@
 {
   boot.kernel.sysctl = {
     # Hide kernel addresses and the kernel log from unprivileged users. Both
-    # help an attacker to defeat address randomisation.
+    # help an attacker to defeat address randomization.
     "kernel.kptr_restrict" = 2;
     "kernel.dmesg_restrict" = 1;
 

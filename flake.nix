@@ -98,7 +98,7 @@
               statix check --config ${self}/statix.toml ${self}
               touch $out
             '';
-            # Files, directories and headings that Markdown links point to.
+            # Files, directories, and headings that Markdown links point to.
             links = pkgs.runCommand "links" { nativeBuildInputs = [ pkgs.lychee ]; } ''
               # lychee sets up its HTTP client even when offline, which fails
               # without CA certificates.

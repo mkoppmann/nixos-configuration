@@ -55,7 +55,7 @@ in
     psql -d postgres -c 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements'
   '';
 
-  # The Borg job starts the dumps and deletes them afterwards. See backup.nix.
+  # The Borg job starts the dumps and deletes them afterward. See backup.nix.
   services.postgresqlBackup = {
     enable = true;
     startAt = [ ];
@@ -70,7 +70,7 @@ in
 
   systemd.tmpfiles.rules = [ "d ${globalsDirectory} 0700 postgres postgres - -" ];
 
-  # Roles, their password hashes and memberships are not part of the dumps.
+  # Roles, their password hashes, and memberships are not part of the dumps.
   systemd.services.postgresql-globals-backup = {
     description = "Backup of PostgreSQL globals";
     requires = [ "postgresql.target" ];

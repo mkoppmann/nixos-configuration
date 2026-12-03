@@ -14,7 +14,7 @@ let
   };
 in
 # Creates the layout on an empty disk, installs a system with only the storage
-# module and boots it.
+# module, and boots it.
 inputs.disko.lib.testLib.makeDiskoTest {
   inherit pkgs;
   name = "apollo";

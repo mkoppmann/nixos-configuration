@@ -206,7 +206,7 @@ in
 
   # Pleroma keeps every remote post it ever received. This deletes remote
   # threads older than remote_post_retention_days, except threads with local
-  # activity, bookmarked ones and non-public ones, and then the activities left
+  # activity, bookmarked ones, and non-public ones, and then the activities left
   # without their post, in batches.
   systemd.services.pleroma-prune = {
     description = "Delete old remote Pleroma posts";
@@ -376,7 +376,7 @@ in
         return = "404";
       };
 
-      # Admin API, admin frontend and dashboards only from WireGuard, which
+      # Admin API, admin frontend, and dashboards only from WireGuard, which
       # takes a full tunnel: this host keeps its public address in the tunnel.
       locations."~ ^/(api/v1/pleroma/admin|pleroma/(admin|live_dashboard|oban))(/|$)" = {
         recommendedProxySettings = false;
