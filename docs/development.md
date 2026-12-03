@@ -28,7 +28,7 @@ With `--no-build`, Nix evaluates the complete `x86_64-linux` system and every ch
 
 The whole-system test, which boots the complete configuration, runs in a second job at the same time. CI stores its build results in the public Cachix cache `mkoppmann-apollo`, so a later run rebuilds only the changed derivations. Apollo does not use that cache.
 
-The same workflow runs four times a day on `main`. It first updates the inputs listed in [updated-inputs.json](../modules/system/updated-inputs.json). Apollo’s [automatic updates](operations.md#automatic-updates) update the same inputs. The workflow commits nothing. GitHub sends a mail about a failed scheduled run to the person who last changed the schedule. GitHub stops the schedule in a repository without activity for 60 days.
+The same workflow runs four times a day on `main`. It first updates the inputs listed in [updated-inputs.json](../modules/system/updated-inputs.json). Apollo’s [automatic updates](operations.md#automatic-updates) update the same inputs. The workflow commits nothing. GitHub sends the mail about a failed scheduled run to one user. At first, the recipient is the creator of the workflow. A user who changes the schedule becomes the recipient. A user who enables the stopped workflow again also becomes the recipient. GitHub stops the schedule in a repository without activity for 60 days.
 
 A check that passes on macOS doesn’t prove the Linux build. The Linux build sandbox differs from the macOS sandbox, for example in its CA certificates. Linux builds and VM tests run in CI only.
 
@@ -81,7 +81,7 @@ The state is new on every run. The test therefore also shows that the services s
 ## Sandboxing services
 
 - If a comparable nixpkgs module has a sandbox, start from that sandbox. Test the result in a VM test or on Apollo before you deploy.
-- systemd merges list-valued options, so an override of an upstream setting such as `ProtectSystem` needs `lib.mkForce`.
+- NixOS joins the list values of a unit setting and rejects two different single values. To replace an upstream value, such as the value of `ProtectSystem`, use `lib.mkForce`.
 - `SystemCallFilter = [ "@system-service" "~@privileged" ]` also removes `@chown` and `@setuid`. A service that changes the owner of a socket, such as Gunicorn in Authentik, needs `@chown` in the filter again. A blocked call kills the process with `SIGSYS`. A parent process may then log only the wait status `159` of the child.
 - `MemoryDenyWriteExecute` breaks JIT compilers. The Erlang VM has a JIT compiler, and PHP has one unless `pcre.jit` is off.
 - PHP-FPM’s master process runs as root. It keeps the capabilities needed to start its workers.
