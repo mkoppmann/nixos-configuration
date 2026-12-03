@@ -57,7 +57,7 @@ let
   '';
 in
 # Apollo’s complete configuration on a fresh disk, with generated secrets, a
-# test certificate authority and no network beyond the machine itself.
+# test certificate authority, and no network beyond the machine itself.
 pkgs.testers.runNixOSTest {
   name = "apollo";
 
@@ -88,7 +88,7 @@ pkgs.testers.runNixOSTest {
         diskSize = 8192;
       };
 
-      # /persist is a directory on the VM’s disk: no pool, no passphrase and
+      # /persist is a directory on the VM’s disk: no pool, no passphrase, and
       # so no unlock over SSH.
       disko.enableConfig = false;
       boot.initrd = {
@@ -110,7 +110,7 @@ pkgs.testers.runNixOSTest {
       # VMs switch it off, and with it the owner of its persisted directory.
       services.timesyncd.enable = lib.mkForce true;
 
-      # No timer fires during the test: upgrades, backups and the periodic
+      # No timer fires during the test: upgrades, backups, and the periodic
       # checks need the pool or the internet.
       systemd.targets.timers.enable = false;
 
