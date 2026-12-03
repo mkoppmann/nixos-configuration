@@ -19,7 +19,7 @@ With `--no-build`, Nix evaluates the complete `x86_64-linux` system and every ch
 
 - The system closure.
 - The NixOS VM tests.
-- `nginx -t` on the generated Nginx configuration.
+- `nginx -t` on the generated Nginx configuration, and the TLS settings of that configuration.
 - Formatting and lints.
 - The DNS records.
 - The Gatus configuration.
