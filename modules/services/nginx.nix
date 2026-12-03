@@ -120,9 +120,14 @@ in
     };
 
     systemd.services = {
-      # WireGuard clients reach the websites through the tunnel, and
-      # photos.nix proxies to the photo server in it.
-      nginx.serviceConfig.IPAddressAllow = host.wireguard.network;
+      nginx.serviceConfig = {
+        # WireGuard clients reach the websites through the tunnel, and
+        # photos.nix proxies to the photo server in it.
+        IPAddressAllow = host.wireguard.network;
+        # Nginx needs no memory that is writable and executable at once: no
+        # module needs it, and PCRE’s JIT is off unless `pcre_jit` is set.
+        MemoryDenyWriteExecute = lib.mkForce true;
+      };
 
       # A connection that Nginx’s user starts has almost no innocent cause.
       nginx-egress-check = import ../../lib/rejected-connections.nix {

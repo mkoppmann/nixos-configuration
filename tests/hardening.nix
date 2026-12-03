@@ -126,6 +126,9 @@ pkgs.testers.runNixOSTest {
     for port in (22, 80, 443):
         server.wait_for_open_port(port)
 
+    with subtest("Nginx gets no memory that is writable and executable"):
+        server.succeed("systemctl show -P MemoryDenyWriteExecute nginx.service | grep -Fx yes")
+
     with subtest("Effective sshd configuration"):
         effective: dict[str, list[str]] = {}
         for line in server.succeed("sshd -T").splitlines():
