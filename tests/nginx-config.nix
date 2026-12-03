@@ -1,12 +1,29 @@
 # Runs `nginx -t` on Apollo’s generated configuration. Building the system
 # doesn’t, so an error such as a log format defined after its use would only
 # show when Nginx restarts on Apollo.
+#
+# The test also fails when the TLS settings differ from the Cryptography table
+# in docs/security.md. NixOS sets these values by default, so an update of
+# nixpkgs can change them. An explicit setting would hide a better default.
 { pkgs, apollo }:
 let
+  inherit (pkgs) lib;
   # With reloading, the module exposes the configuration file as an /etc entry.
   inherit (apollo.extendModules { modules = [ { services.nginx.enableReload = true; } ]; }) config;
   configFile = config.environment.etc."nginx/nginx.conf".source;
+  groups = ''ssl_conf_command Groups "X25519MLKEM768:X25519:P-256:P-384";'';
+  protocols = "TLSv1.2 TLSv1.3";
+  keyTypes = lib.unique (lib.mapAttrsToList (_: cert: cert.keyType) config.security.acme.certs);
+  update = "Update the Cryptography table in docs/security.md and tests/nginx-config.nix.";
 in
+assert lib.assertMsg (lib.hasInfix groups configFile.text)
+  "Nginx’s configuration no longer contains `${groups}`. ${update}";
+assert lib.assertMsg (
+  config.services.nginx.sslProtocols == protocols
+) "Nginx’s TLS versions are `${config.services.nginx.sslProtocols}`, not `${protocols}`. ${update}";
+assert lib.assertMsg (
+  keyTypes == [ "ec256" ]
+) "The key types of the certificates are ${builtins.toJSON keyTypes}, not only ec256. ${update}";
 pkgs.runCommand "nginx-config"
   {
     nativeBuildInputs = [

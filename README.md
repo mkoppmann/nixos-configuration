@@ -49,5 +49,5 @@ Nix takes longer to learn than a playbook. In exchange, many mistakes appear as 
 | [gatus/](gatus/) | Gatus configuration for a machine outside Apollo. Gatus requests every web host like a user. A flake check compares the checked hosts with the DNS hosts. |
 | [lib/](lib/) | Shared Nginx header snippets |
 | [nixos-modules/](nixos-modules/) | Local Matrix Authentication Service module |
-| [tests/](tests/) | NixOS VM tests and a syntax test of the generated Nginx configuration. The VM tests boot the complete configuration, install on the disk layout, and unlock the encrypted pool over SSH. They also cover hardening, post-quantum secrets, backup and restore, the Authentik and Nextcloud sandboxes, and Pleroma with its command line. |
+| [tests/](tests/) | NixOS VM tests and a test of the generated Nginx configuration: its syntax and its TLS settings. The VM tests boot the complete configuration, install on the disk layout, and unlock the encrypted pool over SSH. They also cover hardening, post-quantum secrets, backup and restore, the Authentik and Nextcloud sandboxes, and Pleroma with its command line. |
 | [.github/workflows/](.github/workflows/) | CI: secret scan, tests, link check, and system build on every push |

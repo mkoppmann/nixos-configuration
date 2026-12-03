@@ -226,6 +226,9 @@ pkgs.testers.runNixOSTest {
               code = apollo.succeed(status(f"http://{host}/")).strip()
               assert code == "301", f"{host} without TLS: {code}"
 
+      with subtest("A client that offers only the hybrid key exchange connects"):
+          apollo.succeed("curl -fsS -o /dev/null --tlsv1.3 --curves X25519MLKEM768 https://www.ncrypt.at/")
+
       with subtest("Every response has one HSTS header"):
           urls = [f"https://{host}/" for host in hosts] + [url for url, _ in backends] + own_headers
           for url in urls:

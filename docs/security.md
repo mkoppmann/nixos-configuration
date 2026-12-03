@@ -207,8 +207,8 @@ In this table, “Symmetric” marks a use without public-key cryptography. “N
 | SSH host keys and the operator’s key | Ed25519 | No |
 | WireGuard | The key exchange of WireGuard is classical. A preshared key for each peer protects recorded traffic. | Yes, through the preshared key |
 | Secrets in the repository | sops with post-quantum age keys from `age-keygen -pq` | Yes |
-| HTTPS key exchange | Nginx’s list of groups is the hybrid `X25519MLKEM768`, then `X25519`, `P-256`, and `P-384`. The list comes from the recommended TLS settings of NixOS. Nginx also accepts TLS 1.2, which has no hybrid. | Only with TLS 1.3 and a client that supports the hybrid |
-| HTTPS certificates | ACME certificates with ECDSA P-256 keys, the default of NixOS | No |
+| HTTPS key exchange | Nginx’s list of groups is the hybrid `X25519MLKEM768`, then `X25519`, `P-256`, and `P-384`. The list comes from the recommended TLS settings of NixOS. Nginx also accepts TLS 1.2, which has no hybrid. A [test](../tests/nginx-config.nix) fails if the list or the TLS versions differ from this row. | Only with TLS 1.3 and a client that supports the hybrid |
+| HTTPS certificates | ACME certificates with ECDSA P-256 keys, the default of NixOS. The same test fails if a certificate has another key type. | No |
 | Disk | ZFS with `aes-256-gcm` and a passphrase | Symmetric |
 | Backup repository | Borg with `repokey-blake2` and a passphrase | Symmetric |
 | SSH connection to the Storage Box | The Storage Box has an Ed25519 host key. The configuration sets no key exchange for this connection. | Not configured |
