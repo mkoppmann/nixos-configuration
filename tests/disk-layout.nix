@@ -7,7 +7,6 @@ let
       {
         nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
         boot.loader.systemd-boot.enable = true;
-        boot.initrd.systemd.enable = true;
         system.stateVersion = "23.11";
       }
     ];

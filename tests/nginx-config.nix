@@ -8,8 +8,7 @@
 { pkgs, apollo }:
 let
   inherit (pkgs) lib;
-  # With reloading, the module exposes the configuration file as an /etc entry.
-  inherit (apollo.extendModules { modules = [ { services.nginx.enableReload = true; } ]; }) config;
+  inherit (apollo) config;
   configFile = config.environment.etc."nginx/nginx.conf".source;
   groups = ''ssl_conf_command Groups "X25519MLKEM768:X25519:P-256:P-384";'';
   protocols = "TLSv1.2 TLSv1.3";

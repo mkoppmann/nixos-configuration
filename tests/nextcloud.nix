@@ -1,6 +1,6 @@
 { pkgs, package }:
 let
-  adminpass = "hunter2";
+  adminpass = "only-for-this-test";
   curl = "curl -sSf -u root:${adminpass}";
   image = "${pkgs.nixos-icons}/share/icons/hicolor/64x64/apps/nix-snowflake.png";
 in
@@ -24,11 +24,7 @@ pkgs.testers.runNixOSTest {
         bendDomainToLocalhost = true;
         logLevel = "debug";
       };
-      config = {
-        dbtype = "pgsql";
-        adminuser = "root";
-        adminpassFile = toString (pkgs.writeText "adminpass" adminpass);
-      };
+      config.dbtype = "pgsql";
       settings.trusted_proxies = [ "::1" ];
     };
   };
@@ -36,10 +32,18 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     machine.wait_for_unit("multi-user.target")
     machine.wait_for_unit("nextcloud-notify_push.service")
+    machine.succeed(
+        "NC_PASS=${adminpass} nextcloud-occ user:add root --password-from-env",
+        "nextcloud-occ group:adduser admin root",
+    )
 
     with subtest("The units run sandboxed"):
         for unit in ("phpfpm-nextcloud", "nextcloud-cron", "nextcloud-notify_push"):
             machine.succeed(f"systemctl show -P ProtectSystem {unit}.service | grep -Fx strict")
+            machine.succeed(f"systemctl show -P MemoryDenyWriteExecute {unit}.service | grep -Fx yes")
+        capabilities = machine.succeed("systemctl show -P CapabilityBoundingSet phpfpm-nextcloud.service").split()
+        expected = ["cap_chown", "cap_dac_override", "cap_kill", "cap_setgid", "cap_setuid"]
+        assert sorted(capabilities) == expected, capabilities
 
     with subtest("php-fpm restarts and reloads"):
         machine.succeed("systemctl restart phpfpm-nextcloud.service")

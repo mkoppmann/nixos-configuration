@@ -47,18 +47,22 @@ in
       phpfpm-nextcloud.serviceConfig = sandbox // {
         ProtectSystem = lib.mkForce "strict";
         RestrictAddressFamilies = lib.mkForce sandbox.RestrictAddressFamilies;
+        MemoryDenyWriteExecute = lib.mkForce true;
         ReadWritePaths = [ cfg.datadir ];
-        CapabilityBoundingSet = [
+        CapabilityBoundingSet = lib.mkForce [
           "CAP_CHOWN"
           "CAP_DAC_OVERRIDE"
           "CAP_KILL"
           "CAP_SETGID"
           "CAP_SETUID"
         ];
-        SystemCallFilter = sandbox.SystemCallFilter ++ [
-          "@chown"
-          "@setuid"
-        ];
+        SystemCallFilter = lib.mkForce (
+          sandbox.SystemCallFilter
+          ++ [
+            "@chown"
+            "@setuid"
+          ]
+        );
       };
 
       nextcloud-cron.serviceConfig = sandbox // {
