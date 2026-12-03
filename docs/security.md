@@ -6,6 +6,16 @@ Apollo is a server on the public internet with one operator. While Apollo runs, 
 
 Any of these applications can have a flaw. If an attacker takes over one service, three layers limit the damage: kernel settings, a systemd sandbox for each service, and network restrictions. [tests/hardening.nix](../tests/hardening.nix) checks the measures for SSH, the firewall, the resolver, Nginx, and the kernel in a VM. [Development](development.md#tests) describes the other tests.
 
+## Security by design
+
+The attack surface is every part of Apollo within reach of an attacker. Where several solutions work, Apollo prefers the solution that adds nothing to the attack surface or that removes a part of it. Each of the following choices leaves a risky part out, so that part needs no protection:
+
+- The databases need no passwords. PostgreSQL has no network and listens only on a Unix socket. PostgreSQL accepts only peer authentication: the kernel reports the user of the connecting process. Each service user may open only the database with its own name. A password therefore gives no access, and no module stores one. A Unix socket is also faster than a TCP connection.
+- Every boot resets the root file system to an empty snapshot. Only the persistent paths survive the reset, so a file outside these paths is gone after a reboot. [Storage](storage.md#filesystems-and-boot) describes the reset.
+- The application settings are in Nix. Pleroma ignores the settings in its database, and Vaultwarden has no admin page. An administrator login therefore can’t change the configuration of these two applications. A blueprint defines Authentik’s applications. [Design](design.md#repository) lists every case.
+- Nginx serves the static sites and Element Web from the Nix store. The Nix store is read-only, and these sites need no application server.
+- Nginx keeps no access log. An access log would hold the address of every visitor.
+
 ## Access
 
 ### SSH
@@ -182,6 +192,31 @@ ZFS encrypts the pool, which holds everything except the boot partition. The enc
 - The initrd’s SSH host key may reside on the ESP, the unencrypted boot partition. [Secrets](secrets.md#identity-and-shared-keys) describes this key.
 - Borg, the backup program, encrypts the backup repository. The repository is off-site on the Storage Box, and Apollo can’t delete the Storage Box’s snapshots. [Backups](backups.md#repository) lists the settings of the repository.
 - Requests from outside can fill two datasets. Quotas keep those datasets away from the applications’ data. [Storage](storage.md#filesystems-and-boot) lists the quotas.
+
+## Cryptography
+
+A future quantum computer could break today’s public-key cryptography. An attacker can record encrypted traffic now and decrypt it with such a computer later. Apollo therefore protects SSH, WireGuard, and the secrets in the repository against such a computer. SSH uses a hybrid key exchange. A hybrid combines a post-quantum algorithm with a classical algorithm and stays secure while one of the two holds. HTTPS uses a hybrid only with a client that supports it.
+
+The signatures and certificates are still classical. A signature has to hold only at the time of the connection. A future quantum computer therefore can’t forge a signature for a connection of today. Symmetric encryption with 256-bit keys needs no replacement.
+
+In this table, “Symmetric” marks a use without public-key cryptography. “Not configured” marks a use with the defaults of the software.
+
+| Use | Cryptography | Post-quantum |
+| --- | --- | --- |
+| SSH key exchange, also for the remote unlock | Only the hybrids `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. Two tests check that SSH refuses a classical key exchange. | Yes |
+| SSH host keys and the operator’s key | Ed25519 | No |
+| WireGuard | The key exchange of WireGuard is classical. A preshared key for each peer protects recorded traffic. | Yes, through the preshared key |
+| Secrets in the repository | sops with post-quantum age keys from `age-keygen -pq` | Yes |
+| HTTPS key exchange | Nginx’s list of groups is the hybrid `X25519MLKEM768`, then `X25519`, `P-256`, and `P-384`. The list comes from the recommended TLS settings of NixOS. Nginx also accepts TLS 1.2, which has no hybrid. | Only with TLS 1.3 and a client that supports the hybrid |
+| HTTPS certificates | ACME certificates with ECDSA P-256 keys, the default of NixOS | No |
+| Disk | ZFS with `aes-256-gcm` and a passphrase | Symmetric |
+| Backup repository | Borg with `repokey-blake2` and a passphrase | Symmetric |
+| SSH connection to the Storage Box | The Storage Box has an Ed25519 host key. The configuration sets no key exchange for this connection. | Not configured |
+| DNS zones | INWX signs the zones with DNSSEC | No |
+| DKIM keys of the mail providers in the DNS zones | RSA | No |
+| Packages from the binary caches | Each cache signs its packages with an Ed25519 key, and Nix verifies the signature | No |
+| Outgoing TLS for mail, healthchecks.io pings, DNS over TLS, ACME, and Nix’s downloads | The defaults of each client | Not configured |
+| Keys of the applications, such as Synapse’s signing keys and Authentik’s token signing key | Each application chooses its algorithms | Not configured |
 
 ## Not used
 
