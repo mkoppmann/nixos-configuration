@@ -76,11 +76,15 @@ in
   systemd.services.matrix-authentication-service = {
     requires = [ "postgresql.target" ];
     after = [ "postgresql.target" ];
-    # The module’s filter also allows the privileged system calls.
-    serviceConfig.SystemCallFilter = lib.mkForce [
-      "@system-service"
-      "~@privileged"
-    ];
+    serviceConfig = {
+      # The module’s filter also allows the privileged system calls.
+      SystemCallFilter = lib.mkForce [
+        "@system-service"
+        "~@privileged"
+      ];
+      # The module answers a call outside the filter with an error instead.
+      SystemCallErrorNumber = lib.mkForce "kill";
+    };
   };
 
   # MAS runs as a dynamic user, which has no fixed uid. The rule names
