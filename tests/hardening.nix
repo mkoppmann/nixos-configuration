@@ -20,7 +20,9 @@ let
       return fclose(mails) != 0;
     }
   '';
-  ssh = "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=5";
+  # Without -n, ssh reads the test driver’s console and can take the driver’s
+  # next command.
+  ssh = "ssh -n -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=5";
 in
 pkgs.testers.runNixOSTest {
   name = "hardening";
