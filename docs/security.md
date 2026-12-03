@@ -154,7 +154,7 @@ Apollo doesn’t update four inputs automatically: `authentik-nix`, `sops-nix`, 
 
 A binary cache supplies prebuilt packages. Apollo needs a long time to build Authentik, so Nix may fetch Authentik from the nix-community cache, a third party. Nix asks cache.nixos.org first. The accepted risk is that the nix-community cache can supply any path missing from cache.nixos.org.
 
-No CI workflow writes to the repository. A scheduled workflow could commit the lockfile after its tests, but it would need write access. An attacker in control of such a workflow could then change Apollo. The scheduled checks only read the repository.
+No CI workflow writes to the repository. A scheduled workflow could commit the lock file after its tests, but it would need write access. An attacker in control of such a workflow could then change Apollo. The scheduled checks only read the repository.
 
 The user `deploy`, which has no login, owns Apollo’s checkout. Git commands in the checkout run as `deploy` through sudo, so a change to the checkout takes the sudo password. [Operations](operations.md#deployment) describes the commands.
 
