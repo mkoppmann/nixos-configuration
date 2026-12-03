@@ -152,6 +152,7 @@ pkgs.testers.runNixOSTest {
       frontend = nodes.apollo.services.authentik.authentikComponents.frontend;
     in
     ''
+      import datetime
       import json
 
       hosts = json.loads('${builtins.toJSON (webHosts nodes.apollo)}')
@@ -164,7 +165,7 @@ pkgs.testers.runNixOSTest {
           failed = apollo.succeed("systemctl list-units --failed --plain --no-legend")
           assert not failed.strip(), failed
 
-      apollo.wait_for_unit("multi-user.target", timeout=1800)
+      apollo.wait_for_unit("multi-user.target", timeout=datetime.timedelta(minutes=30))
 
       with subtest("No unit failed during boot"):
           no_unit_failed()
@@ -197,7 +198,7 @@ pkgs.testers.runNixOSTest {
 
       with subtest("The backends answer through Nginx"):
           for url, content in backends:
-              apollo.wait_until_succeeds(f"curl -fsS {url} | grep -F '{content}'", timeout=600)
+              apollo.wait_until_succeeds(f"curl -fsS {url} | grep -F '{content}'", timeout=datetime.timedelta(minutes=10))
 
       with subtest("Only Nginx opens the backends’ sockets"):
           sockets = [
