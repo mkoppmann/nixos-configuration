@@ -302,6 +302,9 @@ pkgs.testers.runNixOSTest {
                   assert connects(user, port) == (backend in allowed), f"{user} to {backend}"
           apollo.wait_until_succeeds("journalctl -k | grep -q 'kernel: loopback: .* DPT=8222 '")
 
+      with subtest("A packet must arrive on the interface that routes to its source"):
+          apollo.succeed("nft list chain inet nixos-fw rpfilter | grep -F 'fib saddr . mark . iif '")
+
       with subtest("A freshly booted system needs no reboot"):
           apollo.succeed("systemctl start pending-reboot-check.service")
 
