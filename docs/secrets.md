@@ -1,8 +1,8 @@
 # Secrets and identities
 
-[Repository overview](../README.md) · [Storage](storage.md) · [Recovery](recovery.md)
+[Repository overview](../README.md) · [Storage](storage.md) · [Recovery](recovery.md) · [Security](security.md)
 
-[sops-nix](https://github.com/Mic92/sops-nix) manages the service secrets. `secrets/apollo.yaml` is encrypted to two post-quantum age recipients listed in `.sops.yaml`: the admin key and Apollo’s host key. At activation, sops-nix decrypts the declared secrets to `/run/secrets` with the owner and mode each module declares. It renders files that mix secret and non-secret settings from templates. The operator provisions the initrd host key and the MAS files manually at the paths below. Never put secret values into Nix expressions: every user can read Nix-store files.
+[sops-nix](https://github.com/Mic92/sops-nix) manages the service secrets. `secrets/apollo.yaml` is encrypted to two post-quantum age recipients listed in `.sops.yaml`: the admin key and Apollo’s host key. At activation, sops-nix decrypts the declared secrets to `/run/secrets` with the owner and mode each module declares. It renders files that mix secret and non-secret settings from templates. The operator provisions the initrd host key and the MAS files manually at the paths below. Never put secret values into Nix expressions: every user can read Nix-store files. [Security](security.md#secrets) gives the reasons for this setup.
 
 The INWX credentials for [DNS changes](operations.md#dns) are in `secrets/dnscontrol.yaml`, in the format of DNSControl’s `creds.json` under the key `inwx`. That file is encrypted to the admin key only, because Apollo never changes DNS records.
 

@@ -136,7 +136,7 @@ PersistentKeepalive = 25
 ```
 
 - `AllowedIPs = 10.100.0.0/24` reaches Apollo and its services through the tunnel. Apollo does not forward between peers. `0.0.0.0/0, ::/0` sends all traffic through Apollo. The tunnel carries only IPv4, so IPv6 is then dropped instead of bypassing the tunnel.
-- The [admin gate](services.md#applications) needs `DNS = 10.100.0.1`: only then does `idp.ncrypt.at` resolve to the tunnel address. Pleroma’s admin paths need `AllowedIPs = 0.0.0.0/0, ::/0` instead. Leave `DNS` out on servers, whose name resolution would otherwise depend on Apollo.
+- The [admin gate](security.md#access) needs `DNS = 10.100.0.1`: only then does `idp.ncrypt.at` resolve to the tunnel address. Pleroma’s admin paths need `AllowedIPs = 0.0.0.0/0, ::/0` instead. Leave `DNS` out on servers, whose name resolution would otherwise depend on Apollo.
 - Servers that only answer Apollo, such as the photo upstream on `peer2`, use `AllowedIPs = 10.100.0.1/32`, which also drops traffic from other peers.
 
 ## Remote unlock

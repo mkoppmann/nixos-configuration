@@ -1,6 +1,6 @@
 # Monitoring
 
-[Repository overview](../README.md) · [Backups](backups.md) · [Secrets](secrets.md)
+[Repository overview](../README.md) · [Backups](backups.md) · [Secrets](secrets.md) · [Security](security.md)
 
 The [monitoring module](../modules/system/monitoring.nix) reports problems by mail to `admin@ncrypt.at`. Mail goes through msmtp with `reporting@ncrypt.at` at `smtp.webspace.bz:465`. The password is the sops secret `reporting_smtp_password`.
 
@@ -23,7 +23,7 @@ Apollo cannot report its own outage. healthchecks.io notices missing pings when 
 
 ## Logins and changes
 
-A failure mail reports a broken service. SSH and Authentik also mail about events that are rare on Apollo and that an intruder would cause.
+A failure mail reports a broken service. SSH and Authentik also mail about events that are rare on Apollo and that an intruder would cause. [Security](security.md#detection) gives the reasons.
 
 Every SSH login sends a mail to `admin@ncrypt.at` with the user and the client’s address. The [SSH module](../modules/system/ssh.nix) adds a rule to the PAM service `sshd`. PAM sends the mail before the session opens, so the session can’t stop the mail. If the mail fails, the login continues and `ssh-login-mail` writes a line to the journal. A mail server that doesn’t answer delays the login by up to 20 seconds.
 
