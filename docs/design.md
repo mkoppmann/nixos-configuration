@@ -2,25 +2,25 @@
 
 [Repository overview](../README.md) · [Development](development.md) · [Services](services.md) · [Security](security.md)
 
-This document gives the reasons behind the configuration, and what is deliberately left out. The other documents describe what is configured. [Security](security.md) gives the reasons behind the security measures.
+This document explains the reasons behind the configuration and names the rejected alternatives. The other documents describe the configuration itself. [Security](security.md) explains the reasons behind the security measures.
 
 ## Goals
 
-1. Secure enough for an internet-facing server that one person runs.
-2. Declarative: the repository describes the whole server. Outside it remain application data, secrets and the provider accounts.
-3. Reproducible on a new server from the repository and the backups.
-4. Simple: every part has to justify its maintenance.
-5. Public: readable as a showcase, without secrets or personal details.
+1. Apollo is secure enough for a server on the public internet with one operator.
+2. The repository describes the whole server declaratively. Application data, secrets, and the provider accounts remain outside the repository.
+3. The repository and the backups reproduce Apollo on a new server.
+4. The configuration is simple: every part has to justify its maintenance work.
+5. The repository is public. It serves as a showcase and contains no secrets or personal details.
 
 ## Repository
 
-- One host, no framework. Option APIs (`options.apollo.*`), flake-parts and deployment tools such as colmena or deploy-rs pay off with several hosts or remote builds. Apollo builds its own system, and the flake has few outputs. Shared values belong in a plain imported file. [host.nix](../host.nix) holds Apollo’s addresses and the WireGuard network, and modules and tests import it.
-- Two network definitions. The initrd configures its address with systemd-networkd. The running system uses NixOS’ scripted networking. Both read the same values, so what repeats is a few lines of structure. One networkd definition for both would replace the running system’s network stack on a server that is only reachable through it. The two also differ on purpose: the initrd has no IPv6.
-- Service-owned modules. A service module declares everything of its service: package, sandbox, virtual host, database, persisted paths and secrets. Removing the module’s import removes the service.
-- Explicit imports. `configuration.nix` lists every system and service module, system modules first. A module imports only what belongs to it: its sandbox file or the input module that it configures. Importing directories automatically would hide what is enabled.
-- No hardening directory. Hardening belongs to what it protects: a sandbox to its service, SSH limits to SSH. Only the kernel settings stand alone.
-- DNS records in the repository. [DNSControl](https://docs.dnscontrol.org/) applies the zones in [dns/](../dns/) from the operator’s machine, and shows every change before it happens. NixOS modules that generate zones pay off with many hosts. Here a flake check compares one list of web hosts with the virtual hosts.
-- Application settings in Nix. Where an application can store its settings in a database, the configuration disables or replaces that:
+- The repository configures one host and uses no framework. Option APIs (`options.apollo.*`), flake-parts, and deployment tools such as colmena or deploy-rs pay off with several hosts or remote builds. Apollo builds its own system, and the flake has few outputs. A plain imported file holds the shared values: [host.nix](../host.nix) holds Apollo’s addresses and the WireGuard network. Modules and tests import this file.
+- The network has two definitions. The initrd configures its address with systemd-networkd. The running system uses NixOS’ scripted networking. Both definitions read the same values, so only a few lines of structure repeat. One networkd definition for both would replace the network stack of the running system. Apollo is only reachable through that network stack. The two definitions also differ on purpose: the initrd has no IPv6.
+- Each service module owns its service. The module declares the package, sandbox, virtual host, database, persisted paths, and secrets of the service. Removing the module’s import removes the service.
+- All imports are explicit. `configuration.nix` lists every system module and every service module, system modules first. A module imports only its own parts. A module may import its sandbox file. A module may also import the NixOS module of a flake input, if the module sets the options of that NixOS module. An automatic import of whole directories would hide the list of enabled modules.
+- The repository has no hardening directory. Each hardening measure is in the module of the protected part: a sandbox in the module of its service, the SSH limits in the SSH module. Only the kernel settings have a module of their own.
+- The DNS records are in the repository. [DNSControl](https://docs.dnscontrol.org/) applies the zones in [dns/](../dns/) from the operator’s machine. DNSControl shows every change before it applies the change. NixOS modules that generate zones pay off with many hosts. Apollo has one list of web hosts, and a flake check compares this list with the virtual hosts.
+- The application settings are in Nix. Some applications can store their settings in a database. The configuration disables or replaces this storage:
   - Pleroma ignores its database configuration.
   - Authentik’s applications come from a blueprint.
   - A one-shot unit sets Nextcloud’s login.
@@ -28,23 +28,23 @@ This document gives the reasons behind the configuration, and what is deliberate
 
 ## Updates and deployment
 
-- Automatic updates of nixpkgs and the websites. Apollo updates these inputs every six hours and switches without review, so security fixes arrive within hours. nixpkgs’ release branches are built and tested before they advance, and the websites are packages built in the sandbox. The upgrade journal records every changed revision and package.
-- Pinned module inputs, a third-party binary cache for Authentik and no CI that writes. [Security](security.md#updates-and-inputs) gives the reasons.
-- Manual reboots. The operator enters the ZFS passphrase over SSH, so Apollo can’t reboot unattended. A new kernel or initrd only runs after the operator rebooted. A weekly check mails while one is waiting.
-- Manual deploys. The operator deploys reviewed commits from `main` after CI passed. In the automatically updated inputs, Apollo’s lockfile is newer than Git’s. No push was checked with that combination.
-- Scheduled checks that warn, not gate. Four times a day, CI updates the same inputs as Apollo in its own checkout, shortly before Apollo does, and runs every check. A failure mails the operator. Apollo upgrades regardless and may already run the revision that failed. Holding upgrades back until a check passed would delay security fixes and let an unreliable test block them.
-- No tests on Apollo. Apollo is a virtual machine with its memory planned for the services, and it would build every test itself. A test that fails under load would block the upgrade.
-- `stateVersion` stays `23.11`. It pins defaults that depend on when data was created, such as Vaultwarden’s data directory, not the release in use. Changing it would silently move data paths.
-- Own nixpkgs for the websites. The website inputs build with their own locked nixpkgs, so Apollo’s updates can’t break them.
-- Actual from unstable. Actual’s desktop app refuses servers older than itself, and stable releases lag behind Actual’s monthly releases. The unstable input can go if the web app replaces the desktop app.
+- Apollo updates nixpkgs and the websites automatically. Apollo updates these inputs every six hours and switches to the new system without review. Security fixes therefore arrive within hours. A release branch of nixpkgs only advances after its packages passed their builds and tests. The websites are packages, and Nix builds them in the sandbox. The upgrade journal records every changed revision and every changed package.
+- Apollo pins the inputs that provide NixOS modules, uses a third-party binary cache for Authentik, and has no CI workflow with write access. [Security](security.md#updates-and-inputs) explains the reasons for these three decisions.
+- The operator reboots Apollo manually. The operator enters the ZFS passphrase over SSH, so Apollo can’t reboot unattended. A new kernel or a new initrd only runs after the operator rebooted Apollo. A weekly check sends a mail while a new kernel or initrd waits for a reboot.
+- The operator deploys manually. The operator deploys reviewed commits from `main` after CI passed. In the automatically updated inputs, Apollo’s lock file is newer than the lock file in Git. CI checked no push with that combination.
+- The scheduled checks warn the operator and don’t block an upgrade. Four times a day, CI updates the same inputs as Apollo in its own checkout and runs every check. Each run starts shortly before Apollo’s own update. A failed run sends a mail to the operator. Apollo installs the upgrade in any case and may already run the failed revision. A rule that holds upgrades back until a check passed would delay security fixes. An unreliable test could then block the fixes too.
+- Apollo runs no tests. Apollo is a virtual machine, and its memory budget covers only the services. Apollo would also have to build every test itself. A test that fails under load would block the upgrade.
+- `stateVersion` stays `23.11`. The value pins defaults that depend on the creation time of the data, such as Vaultwarden’s data directory. It doesn’t name the release in use. A change of the value would silently move data paths.
+- The websites have their own nixpkgs. Nix builds each website input with the locked nixpkgs of that input, so Apollo’s updates can’t break the websites.
+- Actual comes from the unstable input. Actual’s desktop app refuses a server that is older than the app. The stable releases lag behind Actual’s monthly releases. If the web app replaces the desktop app, the operator can remove the unstable input.
 
-## Data, backups and monitoring
+## Data, backups, and monitoring
 
-- Upstream modules instead of custom code. Backups use the `borgbackup` module with one atomic ZFS snapshot. Alerts are a failure mail for every service, ZFS events, a disk space check and healthchecks.io for missing pings.
-- Checks from outside, configured here. Apollo’s own alerts don’t see a service that runs but is broken for users, so Gatus requests every web host from a machine outside Apollo. That machine isn’t part of this repository. Its checks follow the virtual hosts, so [gatus/](../gatus/) holds them and a flake check compares both. The repository declares the container, not the machine. Gatus stores nothing: a restart empties its status page, and the monitoring host has no state to back up. healthchecks.io watches Gatus as it watches Apollo. A dashboard or metrics on Apollo would go down with Apollo.
-- Database dumps instead of the live cluster in backups. Restores need no PostgreSQL of the same version. The dumps only exist while the backup runs, so the local snapshots don’t keep a week of them.
-- Off-site copies. The Storage Box keeps snapshots that Apollo can’t delete. Local snapshots are for mistakes, not a backup.
-- No access logs. Nobody reads them, and they would hold the addresses of every visitor. The personal website counts page views without address or user agent, which is enough for trends.
-- Logs stay in the journal. They reach the Storage Box every night with the backup. Central logging would add little for one host.
-- PostgreSQL listens on its socket only, with a fixed memory budget next to the ZFS cache. Major upgrades go through dump and restore, which also reclaims space. Synapse needs a database with the collation `C`, which declarative provisioning can’t create. Its module therefore creates the database when a new cluster is initialised. `initialScript` takes a single file that only one module can set. If a second service has such a need, move the script to the PostgreSQL module.
-- Pleroma, not Akkoma. Akkoma integrates better with NixOS, but moving there is large and one-way. Pleroma’s own task prunes old remote posts monthly. Apollo patches that task to delete the orphaned activities in batches. Pleroma deletes them in one transaction, and each deleted post locks its instance’s counter until the transaction ends. New posts of that instance then wait for the lock, and Pleroma discards them after five attempts. Apollo therefore builds Pleroma itself, and a Pleroma update can break the patch. Without the step, the largest table would grow without bound. Batches of raw SQL beside Pleroma’s task would bypass the application’s tools.
+- Backups and alerts use upstream modules instead of custom code. The backup uses the `borgbackup` module with one atomic ZFS snapshot. The alerts are a failure mail for every service, ZFS events, a disk space check, and healthchecks.io for missing pings.
+- Gatus checks the web hosts from outside, and this repository holds its configuration. Apollo’s own alerts don’t detect a service that runs but is broken for users. Gatus therefore requests every web host from the monitoring host, a machine outside Apollo. The monitoring host isn’t part of this repository. The Gatus checks follow the virtual hosts, so [gatus/](../gatus/) holds the checks. A flake check compares the checks with the virtual hosts. The repository declares the container, not the machine. Gatus stores nothing: a restart empties its status page, and the monitoring host has no state for a backup. healthchecks.io watches Gatus in the same way as Apollo. A dashboard or metrics on Apollo would fail together with Apollo.
+- The backups contain database dumps instead of the live cluster. A restore therefore needs no PostgreSQL of the same version. The dumps only exist while the backup runs, so the local snapshots don’t keep a week of dumps.
+- The backups have off-site copies. The Storage Box keeps snapshots, and Apollo can’t delete these snapshots. The local snapshots let the operator undo a mistake. They are not a backup.
+- Nginx keeps no access logs. Nobody reads access logs here, and they would hold the address of every visitor. The personal website counts page views without the address and without the user agent. These counts are enough for trends.
+- The logs stay in the journal. The nightly backup copies them to the Storage Box. Central logging would add little for one host.
+- PostgreSQL listens on its socket only. It has a fixed memory budget next to the ZFS cache. The operator does a major upgrade with a dump and a restore, which also reclaims space. Synapse needs a database with the collation `C`, and declarative provisioning can’t create such a database. The Synapse module therefore creates the database when PostgreSQL initializes a new cluster. `initialScript` takes a single file, and only one module can set this option. If a second service needs its own database setup, move the script to the PostgreSQL module.
+- Apollo runs Pleroma, not Akkoma. Akkoma integrates better with NixOS, but a migration to Akkoma is large and one-way. Pleroma’s own task prunes old remote posts every month. Apollo patches that task, so the task deletes the orphaned activities in batches. Unpatched, Pleroma deletes them in one transaction, and each deleted post locks the counter of its instance until the transaction ends. New posts of that instance then wait for the lock, and Pleroma discards them after five attempts. Because of the patch, Apollo builds Pleroma itself, and a Pleroma update can break the patch. Without the deletion step, the largest table would grow without bound. Batches of raw SQL next to Pleroma’s task would bypass the application’s tools.
