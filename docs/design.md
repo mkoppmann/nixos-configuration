@@ -36,7 +36,7 @@ This document explains the reasons behind the configuration and names the reject
 - Apollo runs no tests. Apollo is a virtual machine, and its memory budget covers only the services. Apollo would also have to build every test itself. A test that fails under load would block the upgrade.
 - `stateVersion` stays `23.11`. The value pins defaults that depend on the creation time of the data, such as Vaultwarden’s data directory. It doesn’t name the release in use. A change of the value would silently move data paths.
 - The websites have their own nixpkgs. Nix builds each website input with the locked nixpkgs of that input, so Apollo’s updates can’t break the websites.
-- Actual comes from the unstable input. Actual’s desktop app refuses a server that is older than the app. The stable releases lag behind Actual’s monthly releases. If the web app replaces the desktop app, the operator can remove the unstable input.
+- The operator uses Actual’s web app. Actual’s desktop app refuses a server that is older than the app, and the server gets a new version only with a NixOS release. The server provides the web app in its own version. A second nixpkgs input would follow Actual’s monthly releases. It costs a download and an evaluation at every update.
 
 ## Data, backups, and monitoring
 
