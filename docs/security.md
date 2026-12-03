@@ -67,6 +67,8 @@ The firewall is nftables. It allows this traffic:
 
 WireGuard peers therefore reach Apollo and the internet, but not each other.
 
+The firewall drops a packet unless the route to its source address leaves through the interface of the packet. A packet with a tunnel address therefore arrives only through the tunnel.
+
 A service reaches the WireGuard network only if its systemd unit allows that. PostgreSQL and Redis have no network at all, and their clients use Unix sockets. The [applications table](services.md#applications) lists the disabled interfaces and the loopback-only interfaces of each application.
 
 The name service cache is a daemon that would otherwise look host names up for every process. Here it answers no host lookups. Each process therefore resolves host names itself, within the limits of its unit and the firewall.

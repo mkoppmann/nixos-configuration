@@ -11,6 +11,9 @@ in
     nftables.enable = true;
     firewall = {
       enable = true;
+      # A packet passes only if the route to its source address leaves through
+      # the interface that the packet came in on.
+      checkReversePath = "strict";
       allowedTCPPorts = [
         80
         443
