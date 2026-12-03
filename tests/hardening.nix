@@ -123,6 +123,8 @@ pkgs.testers.runNixOSTest {
     };
 
   testScript = ''
+    import datetime
+
     start_all()
     server.wait_for_unit("sshd.service")
     server.wait_for_unit("nginx.service")
@@ -293,7 +295,7 @@ pkgs.testers.runNixOSTest {
 
     with subtest("Crashes leave no memory dump"):
       server.succeed("systemd-run --unit=crash --wait sh -c 'sleep 60 & kill -SEGV $!; wait' || true")
-      server.wait_until_succeeds("journalctl -t systemd-coredump | grep -q 'dumped core'", timeout=60)
+      server.wait_until_succeeds("journalctl -t systemd-coredump | grep -q 'dumped core'", timeout=datetime.timedelta(minutes=1))
       server.fail("ls /var/lib/systemd/coredump | grep .")
 
       with subtest("Unused socket families stay unloaded"):
