@@ -20,6 +20,20 @@ Tools like Ansible describe steps that change a server’s existing state. Whate
 
 Nix takes more learning than a playbook. In exchange, many mistakes show up as evaluation errors, build errors or failing VM tests before anything on the server changes.
 
+## Documentation
+
+- [Design decisions](docs/design.md)
+- [Security](docs/security.md)
+- [Development and testing](docs/development.md)
+- [Services and host settings](docs/services.md)
+- [Storage and persistent state](docs/storage.md)
+- [Secrets and identities](docs/secrets.md)
+- [Backup operation](docs/backups.md)
+- [Monitoring](docs/monitoring.md)
+- [Deployment and routine operations](docs/operations.md)
+- [File and server recovery](docs/recovery.md)
+- [PostgreSQL restoration](docs/postgresql-restore.md)
+
 ## Repository layout
 
 | Path | Purpose |
@@ -37,17 +51,3 @@ Nix takes more learning than a playbook. In exchange, many mistakes show up as e
 | [nixos-modules/](nixos-modules/) | Local Matrix Authentication Service module |
 | [tests/](tests/) | NixOS VM tests and a syntax test of the generated Nginx configuration. The VM tests boot the complete configuration, install on the disk layout and unlock the encrypted pool over SSH. They also cover hardening, post-quantum secrets, backup and restore, the Authentik and Nextcloud sandboxes, and Pleroma with its command line. |
 | [.github/workflows/](.github/workflows/) | CI: secret scan, tests, link check and system build on every push |
-
-## Documentation
-
-- [Design decisions](docs/design.md)
-- [Security](docs/security.md)
-- [Development and testing](docs/development.md)
-- [Services and host settings](docs/services.md)
-- [Storage and persistent state](docs/storage.md)
-- [Secrets and identities](docs/secrets.md)
-- [Backup operation](docs/backups.md)
-- [Monitoring](docs/monitoring.md)
-- [Deployment and routine operations](docs/operations.md)
-- [File and server recovery](docs/recovery.md)
-- [PostgreSQL restoration](docs/postgresql-restore.md)
