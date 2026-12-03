@@ -2,7 +2,7 @@
 
 These rules are for coding agents that work on this repository. They apply to human contributors as well.
 
-The repository is the complete configuration of Apollo, a single NixOS server, and a public showcase. The [README](README.md) explains the layout. [Design](docs/design.md) records goals, decisions and rejected alternatives. [Development](docs/development.md) describes validation and testing. [GitHub issues](https://github.com/mkoppmann/nixos-configuration/issues) track open work. Everything needed to continue the work lives here: don’t rely on earlier chat sessions.
+The repository is the complete configuration of Apollo, a single NixOS server, and a public showcase. The [README](README.md) explains the layout. [Design](docs/design.md) records goals, decisions and rejected alternatives. [Security](docs/security.md) records the security measures and their reasons. [Development](docs/development.md) describes validation and testing. [GitHub issues](https://github.com/mkoppmann/nixos-configuration/issues) track open work. Everything needed to continue the work lives here: don’t rely on earlier chat sessions.
 
 ## Hard rules
 
@@ -17,7 +17,7 @@ The repository is the complete configuration of Apollo, a single NixOS server, a
 
 - Challenge assumptions, including the operator’s. Explain the problem before you propose a solution. Recommend one option instead of a list of all options.
 - Prefer the simplest design that works. Tools and abstractions need a concrete payoff on a single host.
-- Read the issue before you start. Record new decisions in [design](docs/design.md) in the same branch as the change and keep issues current, or tell the operator what to update.
+- Read the issue before you start. Record new decisions in [design](docs/design.md) or [security](docs/security.md) in the same branch as the change and keep issues current, or tell the operator what to update.
 
 ## Changes
 

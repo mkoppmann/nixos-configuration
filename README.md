@@ -12,7 +12,7 @@ Tools like Ansible describe steps that change a server’s existing state. Whate
 - Tested in VMs. The [tests](tests/) boot the real modules in throwaway virtual machines. They check the security measures, backup and restore, installation onto the declared disk layout, and the remote unlock after a reboot. One test boots the complete configuration and asks every web host for an answer. CI runs the tests and builds the system on every push.
 - Self-contained services. Each [service module](modules/services/) owns everything of its service: package, sandbox, virtual host, database, persisted directories and secrets. Removing the module’s import removes the service. Only its data stays.
 - DNS in the repository. The records of all zones live in [dns/](dns/). [DNSControl](https://docs.dnscontrol.org/) shows every change before it applies the change, and deletes records that aren’t declared. A flake check fails while the DNS hosts differ from the Nginx virtual hosts or Apollo’s addresses. A service therefore can’t be added or removed without its record.
-- Security as code. The hardening is part of the configuration, not a checklist applied once:
+- Security as code. The hardening is part of the configuration, not a checklist applied once. [Security](docs/security.md) describes it in full:
   - Services run in systemd sandboxes with system call filters, minimal privileges and a read-only system. They can’t reach the WireGuard network unless allowed, and the databases have no network at all.
   - The kernel runs with hardened settings. Interfaces that nothing here uses, such as io_uring, are switched off.
   - SSH and Authentik’s administrator logins only work through WireGuard. SSH accepts keys only, with post-quantum key exchange only.
@@ -41,6 +41,7 @@ Nix takes more learning than a playbook. In exchange, many mistakes show up as e
 ## Documentation
 
 - [Design decisions](docs/design.md)
+- [Security](docs/security.md)
 - [Development and testing](docs/development.md)
 - [Services and host settings](docs/services.md)
 - [Storage and persistent state](docs/storage.md)
