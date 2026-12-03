@@ -8,6 +8,18 @@ let
   wgKeys = import (pkgs.path + "/nixos/tests/wireguard/snakeoil-keys.nix");
   wgPrivateKey = peer: toString (pkgs.writeText "wg-private" wgKeys.${peer}.privateKey);
   wgPublicKey = peer: pkgs.lib.trim wgKeys.${peer}.publicKey;
+  # Stands for msmtp and keeps every mail. NixOS wraps only compiled programs.
+  sendmail = pkgs.writeCBin "sendmail" ''
+    #include <stdio.h>
+
+    int main(void) {
+      FILE *mails = fopen("/run/mails", "a");
+      int character;
+      if (!mails) return 1;
+      while ((character = getchar()) != EOF) fputc(character, mails);
+      return fclose(mails) != 0;
+    }
+  '';
   ssh = "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=5";
 in
 pkgs.testers.runNixOSTest {
@@ -38,9 +50,8 @@ pkgs.testers.runNixOSTest {
 
       environment.persistence = lib.mkForce { };
       environment.systemPackages = [ pkgs.dig ];
-      # Stands for msmtp and keeps every mail.
       security.wrappers.sendmail = {
-        source = pkgs.writeShellScript "sendmail" "cat >> /run/mails";
+        source = "${sendmail}/bin/sendmail";
         owner = "root";
         group = "root";
       };

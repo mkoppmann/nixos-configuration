@@ -1,6 +1,4 @@
-{
-  ...
-}:
+{ lib, ... }:
 let
   inherit (import ../../../lib/nginx-headers.nix) proxy-hsts x-content-type-options;
   secretsDir = "/var/lib/private/matrix-authentication-service";
@@ -16,8 +14,8 @@ in
     settings = {
       http = {
         public_base = "https://auth.matrix.ncrypt.at/";
-        # Only Nginx on this host may set forwarding headers. The default
-        # also believes every private network.
+        # Only Nginx on this host may set forwarding headers. MAS’s own
+        # default also believes every private network.
         trusted_proxies = [
           "127.0.0.1/8"
           "::1/128"
@@ -41,12 +39,6 @@ in
             ];
           }
         ];
-      };
-
-      database = {
-        socket = "/run/postgresql";
-        username = "matrix-authentication-service";
-        database = "matrix-authentication-service";
       };
 
       matrix = {
@@ -79,6 +71,16 @@ in
         metrics.exporter = "none";
       };
     };
+  };
+
+  systemd.services.matrix-authentication-service = {
+    requires = [ "postgresql.target" ];
+    after = [ "postgresql.target" ];
+    # The module’s filter also allows the privileged system calls.
+    serviceConfig.SystemCallFilter = lib.mkForce [
+      "@system-service"
+      "~@privileged"
+    ];
   };
 
   # MAS runs as a dynamic user, which has no fixed uid. The rule names

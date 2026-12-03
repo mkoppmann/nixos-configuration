@@ -64,10 +64,6 @@
     };
 
     config = {
-      # Administrators sign in through Authentik.
-      adminuser = null;
-      adminpassFile = null;
-
       dbtype = "pgsql";
       dbhost = "/run/postgresql";
       dbuser = "nextcloud";

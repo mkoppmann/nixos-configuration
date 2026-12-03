@@ -110,7 +110,8 @@ pkgs.testers.runNixOSTest {
               "${pkgs.lib.getExe nodes.server.system.build.format}",
               "zfs get -Ho value keylocation rpool | grep -Fx prompt",
               "zpool export rpool",
-              "bootctl set-default nixos-generation-1-specialisation-encrypted.conf",
+              # The name of a boot entry is a hash of its content.
+              "bootctl set-default $(basename $(grep -lFx 'title NixOS (encrypted)' /boot/loader/entries/nixos-*.conf))",
               "sync",
           )
           server.shutdown()

@@ -2,7 +2,7 @@
 
 [Repository overview](../README.md) · [Storage](storage.md) · [Operations](operations.md) · [Security](security.md)
 
-The declarations are in [service modules](../modules/services/), [system modules](../modules/system/), and the [local MAS module](../nixos-modules/matrix-authentication-service.nix). [configuration.nix](../configuration.nix) imports these modules. [flake.lock](../flake.lock) pins the package revisions.
+The declarations are in [service modules](../modules/services/) and [system modules](../modules/system/). [configuration.nix](../configuration.nix) imports these modules. [flake.lock](../flake.lock) pins the package revisions.
 
 ## Applications
 

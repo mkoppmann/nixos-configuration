@@ -31,7 +31,6 @@
     ./modules/services/postgresql.nix
     ./modules/services/vaultwarden.nix
     ./modules/services/websites.nix
-    ./nixos-modules/matrix-authentication-service.nix
   ];
 
   time.timeZone = "Europe/Vienna";
