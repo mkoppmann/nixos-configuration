@@ -8,7 +8,7 @@ The declarations are in [service modules](../modules/services/) and [system modu
 
 | Service | Endpoint and backend | Dependencies and state |
 | --- | --- | --- |
-| Actual | `budget.ncrypt.at` → `127.0.0.1:5006` | Package from the unstable input. Authentik OIDC. SQLite and budget files in `/var/lib/actual`. |
+| Actual | `budget.ncrypt.at` → `127.0.0.1:5006` | Authentik OIDC. SQLite and budget files in `/var/lib/actual`. |
 | Authentik | `idp.ncrypt.at` → HTTPS `localhost:9443` | PostgreSQL `authentik`. Migration and worker services. Media and SMTP. LDAP and RADIUS disabled. The server listens on loopback only. |
 | Matrix Synapse | `matrix.ncrypt.at` → `/run/matrix-synapse/nginx.sock` | Server identity `ncrypt.at`. PostgreSQL `matrix-synapse`. Media and signing keys. Database compressor. MAS uses Synapse’s client API on `127.0.0.1:8008`. |
 | Matrix Authentication Service | `auth.matrix.ncrypt.at` → `127.0.0.1:8091`. Synapse uses the same port. | PostgreSQL `matrix-authentication-service`. Encryption and signing keys. SMTP. Local passwords disabled. |

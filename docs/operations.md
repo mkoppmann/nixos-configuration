@@ -20,7 +20,7 @@ journalctl -u nixos-upgrade.service -n 100
 `nixos-rebuild` builds from the checkout’s lock file in its current state. After a pull, the checkout has Git’s lock file, which is usually older than Apollo’s running system. A build from Git’s lock file moves packages backward, and Nextcloud refuses to start on data of a newer version. Before you run `nixos-rebuild` directly, for example with `test`, update the same inputs as the upgrade service:
 
 ```bash
-sudo -u deploy nix flake update nixpkgs nixpkgs-unstable website wtcvss
+sudo -u deploy nix flake update nixpkgs website wtcvss
 sudo nixos-rebuild test --flake .#apollo
 ```
 
@@ -36,7 +36,7 @@ To publish Apollo’s lock file, copy `/etc/nixos/flake.lock` into the repositor
 
 ## Automatic updates
 
-The [automatic upgrade configuration](../modules/system/auto-upgrade.nix) schedules `nixos-upgrade` at 00:00, 06:00, 12:00, and 18:00 Europe/Vienna, with up to 30 minutes of random delay. The pre-start step of the service runs `nix flake update nixpkgs nixpkgs-unstable website wtcvss` in `/etc/nixos` as `deploy`. The service then builds the system and switches to it without writing to the checkout.
+The [automatic upgrade configuration](../modules/system/auto-upgrade.nix) schedules `nixos-upgrade` at 00:00, 06:00, 12:00, and 18:00 Europe/Vienna, with up to 30 minutes of random delay. The pre-start step of the service runs `nix flake update nixpkgs website wtcvss` in `/etc/nixos` as `deploy`. The service then builds the system and switches to it without writing to the checkout.
 
 The other inputs are `authentik-nix`, `sops-nix`, `impermanence`, and `disko`. They provide NixOS modules, which run as root. These inputs stay at the revisions of Git’s lock file.
 

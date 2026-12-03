@@ -1,6 +1,5 @@
 [
   "nixpkgs",
-  "nixpkgs-unstable",
   "website",
   "wtcvss"
 ]

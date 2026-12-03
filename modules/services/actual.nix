@@ -1,9 +1,4 @@
-{
-  config,
-  pkgs,
-  inputs,
-  ...
-}:
+{ config, ... }:
 let
   inherit (import ../../lib/nginx-headers.nix) hsts referrer-policy x-content-type-options;
 
@@ -17,14 +12,10 @@ let
       add_header Cross-Origin-Opener-Policy "same-origin" always;
       add_header Origin-Agent-Cluster "?1" always;
     '';
-
-  pkgs-unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in
 {
   services.actual = {
     enable = true;
-    package = pkgs-unstable.actual-server;
-
     settings = {
       hostname = "127.0.0.1";
       port = 5006;
