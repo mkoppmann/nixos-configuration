@@ -84,6 +84,9 @@ pkgs.testers.runNixOSTest {
         root.openssh.authorizedKeys.keys = [ keys.snakeOilEd25519PublicKey ];
       };
 
+      # No certificate authority answers, so the order fails.
+      services.nginx.virtualHosts."order.test".enableACME = true;
+
       services.nginx.virtualHosts."known.test".locations = {
         "/".return = "200 known";
         "/form" = {
@@ -128,6 +131,9 @@ pkgs.testers.runNixOSTest {
 
     with subtest("Nginx gets no memory that is writable and executable"):
         server.succeed("systemctl show -P MemoryDenyWriteExecute nginx.service | grep -Fx yes")
+
+    with subtest("A failed certificate order fails its unit"):
+        server.wait_until_succeeds("systemctl is-failed acme-order-renew-order.test.service")
 
     with subtest("Effective sshd configuration"):
         effective: dict[str, list[str]] = {}
