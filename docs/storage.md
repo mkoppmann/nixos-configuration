@@ -32,7 +32,7 @@ Impermanence binds each directory tree in this table to the corresponding path u
 | `/var/lib/acme` | ACME accounts and certificates |
 | `/var/lib/bitwarden_rs` | Vaultwarden attachments, sends, and keys |
 | `/var/lib/logrotate` | Rotation history at `status`. Directory `0700`. |
-| `/var/lib/matrix-synapse` | Synapse media and keys |
+| `/var/lib/matrix-synapse` | Synapse media and keys, `matrix-synapse:matrix-synapse 0700` |
 | `/var/lib/nextcloud` | Nextcloud files, configuration, and secrets |
 | `/var/lib/nixos` | NixOS account mappings and other module state |
 | `/var/lib/pleroma` | Pleroma uploads, static files, and secrets |

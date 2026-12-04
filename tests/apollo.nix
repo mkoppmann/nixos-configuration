@@ -138,9 +138,6 @@ pkgs.testers.runNixOSTest {
             echo ${builtins.hashString "md5" "apollo"} > /persist/etc/machine-id
 
             install -D -o acme -g acme -m 600 -t /persist/var/lib/acme/.minica ${ca}/key.pem ${ca}/cert.pem
-
-            # Synapse writes its signing key into this directory.
-            install -d -o matrix-synapse -g matrix-synapse -m 700 /persist/var/lib/matrix-synapse
           '';
         };
         createPersistentStorageDirs.deps = [ "testState" ];
