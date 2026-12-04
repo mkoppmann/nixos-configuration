@@ -2,24 +2,24 @@
 # doesn’t, so an error such as a log format defined after its use would only
 # show when Nginx restarts on Apollo.
 #
-# The test also fails when the list of groups, the ticket setting, or the key
-# types differ from the Cryptography table in docs/security.md. NixOS sets the
-# list and the key types by default, so an update of nixpkgs can change them.
-# An explicit setting would hide a better default.
+# The test also fails when the list of groups, the early data, or the key
+# types differ from the Cryptography table in docs/security.md. NixOS sets
+# these values by default, so an update of nixpkgs can change them. An explicit
+# setting would hide a better default.
 { pkgs, apollo }:
 let
   inherit (pkgs) lib;
   inherit (apollo) config;
   configFile = config.environment.etc."nginx/nginx.conf".source;
   groups = ''ssl_conf_command Groups "X25519MLKEM768:X25519:P-256:P-384";'';
-  tickets = "ssl_session_tickets off;";
   keyTypes = lib.unique (lib.mapAttrsToList (_: cert: cert.keyType) config.security.acme.certs);
   update = "Update the Cryptography table in docs/security.md and tests/nginx-config.nix.";
 in
 assert lib.assertMsg (lib.hasInfix groups configFile.text)
   "Nginx’s configuration no longer contains `${groups}`. ${update}";
-assert lib.assertMsg (lib.hasInfix tickets configFile.text)
-  "Nginx’s configuration no longer contains `${tickets}`. ${update}";
+assert lib.assertMsg (
+  !lib.hasInfix "ssl_early_data" configFile.text
+) "Nginx’s configuration sets `ssl_early_data`. ${update}";
 assert lib.assertMsg (
   keyTypes == [ "ec256" ]
 ) "The key types of the certificates are ${builtins.toJSON keyTypes}, not only ec256. ${update}";
