@@ -89,7 +89,8 @@
       "hosts": ["communicating.cypherpunk.observer", "media.communicating.cypherpunk.observer"],
       "cna": [{ "vendor": ".", "product": "pleroma" }],
       "text": "\\bpleroma\\b",
-      "kev": "\\bpleroma\\b"
+      "kev": "\\bpleroma\\b",
+      "feeds": ["https://pleroma.social/announcements/feed.xml"]
     },
     "actual": {
       "tier": "hourly",

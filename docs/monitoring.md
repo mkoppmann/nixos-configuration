@@ -85,12 +85,13 @@ docker buildx imagetools inspect ghcr.io/twin/gatus:TAG | grep -m1 Digest
 
 ## New vulnerabilities
 
-Apollo’s automatic updates install a fix after nixpkgs ships it. Until then, a new vulnerability can need a mitigation from the operator. A [workflow](../.github/workflows/advisories.yml) therefore reads four sources every 15 minutes:
+Apollo’s automatic updates install a fix after nixpkgs ships it. Until then, a new vulnerability can need a mitigation from the operator. A [workflow](../.github/workflows/advisories.yml) therefore reads five sources every 15 minutes:
 
 - New records of the CVE List.
 - New entries of CISA’s catalog of Known Exploited Vulnerabilities.
 - Releases of the upstream projects whose notes mention a security fix.
 - Security advisories that the upstream projects publish on GitHub.
+- Entries of an upstream project’s announcement feed that mention a security fix. Pleroma publishes its releases on its own server and announces a security release in this feed.
 
 [advisories/watch.json](../advisories/watch.json) lists the components within reach of an attacker and the rules that match a record to a component. A component of tier `daily` gets many records, so only the daily run reports it. Every run reports an exploited vulnerability.
 

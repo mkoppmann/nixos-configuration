@@ -6,6 +6,8 @@ Sources:
 - New entries of CISA’s catalog of Known Exploited Vulnerabilities (KEV).
 - Releases of the upstream projects whose notes mention a security fix.
 - Security advisories that the upstream projects publish on GitHub.
+- Entries of the upstream projects’ announcement feeds that mention a security
+  fix.
 
 The issues of the triage repository are the only state. An issue lists one
 match per line. A run reads these lines back and reports only matches that no
@@ -38,7 +40,9 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 DELTA_LOG = "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/deltaLog.json"
 # CISA’s GitHub copy follows the catalog with a delay of several hours.
@@ -53,6 +57,7 @@ CVE_LOOKBACK = dt.timedelta(hours=6)
 CVE_LOOKBACK_DAILY = dt.timedelta(hours=54)
 GITHUB_LOOKBACK = dt.timedelta(days=4)
 KEV_LOOKBACK = dt.timedelta(days=4)
+FEED_LOOKBACK = dt.timedelta(days=4)
 STATE_LOOKBACK = dt.timedelta(days=45)
 STALLED_AFTER = dt.timedelta(hours=3)
 
@@ -61,8 +66,9 @@ TEST_TITLE = "Advisory watch test"
 ACTION_LABEL = "action"
 GENERIC_NAMES = {"", "n/a", "na", "unknown", "unspecified", "none"}
 SECURITY_NOTES = re.compile(r"\bsecurity\b|\bCVE-\d{4}-\d+|\bGHSA-|vulnerabilit", re.IGNORECASE)
-LINE = re.compile(r"^- (cve|kev|release|advisory|test) (\S+) (\S+)$", re.MULTILINE)
+LINE = re.compile(r"^- (cve|kev|release|advisory|announcement|test) (\S+) (\S+)$", re.MULTILINE)
 REF = re.compile(r"^[\w.+/@-]+$")
+ATOM = "{http://www.w3.org/2005/Atom}"
 
 
 class Unreadable(Exception):
@@ -127,6 +133,7 @@ def compile_rules(watch):
                 }
                 for g in spec.get("github", [])
             ],
+            "feeds": spec.get("feeds", []),
         }
     return rules
 
@@ -148,6 +155,9 @@ def check(watch, hosts_file):
                 problems.append(f"{name}: {source['repo']} is not owner/name")
             if not (source["releases"] or source["advisories"]):
                 problems.append(f"{name}: {source['repo']} reads neither releases nor advisories")
+        for url in rule["feeds"]:
+            if not re.fullmatch(r"https://[\w.-]+/\S*", url):
+                problems.append(f"{name}: {url} is not an HTTPS URL")
     if hosts_file:
         hosts = sorted(json.loads(pathlib.Path(hosts_file).read_text())["hosts"])
         claimed = sorted(host for rule in rules.values() for host in rule["hosts"])
@@ -170,6 +180,26 @@ def check(watch, hosts_file):
     for summary, name, want in expected:
         if name in rules and (name in match_cve(summary, rules)) != want:
             problems.append(f"{name}: {summary['_affected'][0]} must {'match' if want else 'not match'}")
+
+    def entry(title, updated, link):
+        return f'<entry><title>{title}</title><updated>{updated}</updated><link href="{link}"/></entry>'
+
+    feed = (
+        '<feed xmlns="http://www.w3.org/2005/Atom">'
+        + entry("Security release 2.0", "2026-01-05T10:00:00+04:00", "https://news.example/2026/2.0/")
+        + entry("Release 1.9", "2026-01-04T10:00:00Z", "https://news.example/2026/1.9/")
+        + entry("Security release 1.8", "2025-12-01T10:00:00Z", "https://news.example/2025/1.8/")
+        + "</feed>"
+    )
+    start = dt.datetime(2026, 1, 1, tzinfo=UTC)
+    try:
+        if feed_refs(feed, "https://news.example/feed.xml", start) != ["news.example/2026/2.0/"]:
+            problems.append("feeds: the sample feed must give its one new security entry")
+        feed_refs(feed.replace("news.example/2026/2.0", "other.example/2.0"), "https://news.example/feed.xml", start)
+        problems.append("feeds: an entry on another host must fail")
+    except Unreadable as error:
+        if "another host" not in str(error):
+            problems.append(f"feeds: the sample feed is unreadable ({error})")
     return problems
 
 
@@ -325,6 +355,56 @@ def github_matches(rules, token, stats, warnings):
     return matches
 
 
+# --- announcement feeds -----------------------------------------------------
+
+
+def feed_refs(body, url, start):
+    """The Atom entries since start that mention a security fix, as host and path."""
+    host = urllib.parse.urlsplit(url).hostname
+    try:
+        entries = ET.fromstring(body).findall(f"{ATOM}entry")
+    except ET.ParseError as error:
+        raise Unreadable("no XML") from error
+    # A feed in another format has no Atom entries.
+    if not entries:
+        raise Unreadable("no entries")
+    refs = []
+    for entry in entries:
+        # A later edit of an entry changes this time, so the entry counts as new again.
+        try:
+            if parse_time(entry.findtext(f"{ATOM}updated") or "") < start:
+                continue
+        # The message of the error would hold text from the feed.
+        except (ValueError, TypeError):
+            raise Unreadable("an entry without a time") from None
+        if not SECURITY_NOTES.search(" ".join(entry.itertext())):
+            continue
+        links = [link for link in entry.findall(f"{ATOM}link") if link.get("rel", "alternate") == "alternate"]
+        page = urllib.parse.urlsplit(links[0].get("href") or "" if links else "")
+        ref = f"{host}{page.path}"
+        # The triage reads the page, so a feed can’t name a page of another host.
+        if page.scheme != "https" or page.netloc.lower() != host:
+            raise Unreadable("an entry links to another host")
+        if page.query or not REF.match(ref):
+            raise Unreadable("an entry has a link that is no reference")
+        refs.append(ref)
+    return refs
+
+
+def feed_matches(rules, stats, warnings):
+    start = dt.datetime.now(UTC) - FEED_LOOKBACK
+    matches = []
+    stats["feeds"] = 0
+    for name, rule in rules.items():
+        for url in rule["feeds"]:
+            stats["feeds"] += 1
+            try:
+                matches += [("announcement", ref, name) for ref in feed_refs(request(url), url, start)]
+            except Unreadable as error:
+                warnings.append(f"{urllib.parse.urlsplit(url).hostname}: unreadable ({error})")
+    return matches
+
+
 # --- triage repository ----------------------------------------------------
 
 
@@ -427,6 +507,7 @@ def main():
     except (Unreadable, ValueError, KeyError) as error:
         warnings.append(f"KEV: unreadable ({error})")
     matches += github_matches(rules, github_token, stats, warnings)
+    matches += feed_matches(rules, stats, warnings)
 
     exploited = {ref for kind, ref, _ in matches if kind == "kev"} | {r for k, r in known if k == "kev"}
     new = sorted(
