@@ -13,6 +13,18 @@ let
       (gen_random_uuid(), '{"id": "https://local.example/activities/1", "type": "Like", "actor": "https://local.example/users/b", "object": "https://remote.example/notes/3"}', true, 'https://local.example/users/b', '{}', now(), now());
   '';
   psql = "runuser -u postgres -- psql pleroma -v ON_ERROR_STOP=1";
+
+  api = "curl -fsS --unix-socket /run/pleroma/http.sock";
+  password = "uploader-password";
+  # A JPEG with a position and a camera model.
+  photo = pkgs.runCommand "photo.jpg" { nativeBuildInputs = [ pkgs.exiftool ]; } ''
+    { printf 'P6\n8 8\n255\n'; head -c 192 /dev/zero; } \
+      | ${pkgs.lib.getBin pkgs.libjpeg}/bin/cjpeg > photo.jpg
+    exiftool -q -overwrite_original -Model=test \
+      -GPSLatitude=10 -GPSLatitudeRef=N -GPSLongitude=20 -GPSLongitudeRef=E photo.jpg
+    mv photo.jpg $out
+  '';
+  tags = "${pkgs.exiftool}/bin/exiftool -n -s3 -GPSLatitude -Model";
   count = where: "${psql} -Atc 'select count(*) from activities where ${where}'";
 in
 # Apollo’s Pleroma module with its sandbox, on Apollo’s PostgreSQL.
@@ -52,6 +64,8 @@ pkgs.testers.runNixOSTest {
     };
 
   testScript = ''
+    import json
+
     machine.wait_for_unit("pleroma.service")
     machine.wait_until_succeeds("${instance} | grep -q cypherpunk")
 
@@ -82,6 +96,29 @@ pkgs.testers.runNixOSTest {
         machine.succeed("systemctl is-active nixos-upgrade.timer")
         machine.succeed("${count "not local"} | grep -Fx 0")
         machine.succeed("${count "local"} | grep -Fx 1")
+
+    with subtest("exiftool removes the GPS tags from an upload and keeps the other tags"):
+        assert machine.succeed("${tags} ${photo}").splitlines() == ["10", "test"]
+        machine.succeed(
+            "${withCookie} pleroma_ctl user new uploader uploader@example.test"
+            " --password ${password} -y"
+        )
+        app = json.loads(machine.succeed(
+            "${api} http://localhost/api/v1/apps -d client_name=test"
+            " -d redirect_uris=urn:ietf:wg:oauth:2.0:oob -d scopes=write"
+        ))
+        token = json.loads(machine.succeed(
+            "${api} http://localhost/oauth/token -d grant_type=password"
+            " -d username=uploader -d password=${password} -d scope=write"
+            f" -d client_id={app['client_id']} -d client_secret={app['client_secret']}"
+        ))["access_token"]
+        machine.succeed(
+            f"${api} -H 'Authorization: Bearer {token}' http://localhost/api/v1/media"
+            " -F 'file=@${photo};type=image/jpeg;filename=photo.jpg'"
+        )
+        stored = machine.succeed("find /var/lib/pleroma/uploads -type f").splitlines()
+        assert len(stored) == 1, stored
+        assert machine.succeed(f"${tags} {stored[0]}").splitlines() == ["test"]
 
     with subtest("Pleroma stops and starts"):
         machine.succeed("systemctl restart pleroma.service")

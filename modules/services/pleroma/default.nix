@@ -160,10 +160,8 @@ in
           filters: [
             Pleroma.Upload.Filter.Dedupe,
             Pleroma.Upload.Filter.AnonymizeFilename,
-            Pleroma.Upload.Filter.Mogrify
+            Pleroma.Upload.Filter.Exiftool.StripLocation
           ]
-
-        config :pleroma, Pleroma.Upload.Filter.Mogrify, args: ["strip", "auto-orient"]
 
         config :pleroma, Pleroma.Captcha, enabled: false
 
@@ -252,8 +250,8 @@ in
 
   systemd.services.pleroma = {
     environment = distribution;
-    # The Mogrify upload filter starts ImageMagick.
-    path = [ pkgs.imagemagick ];
+    # The StripLocation upload filter starts exiftool.
+    path = [ pkgs.exiftool ];
     # The sandbox of nixpkgs’ Akkoma module. Without MemoryDenyWriteExecute,
     # which the Erlang VM’s JIT can’t run under.
     serviceConfig = {
