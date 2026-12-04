@@ -138,7 +138,14 @@ in
   '';
 
   environment.persistence."/persist".directories = [
-    "/var/lib/matrix-synapse"
+    # No unit creates the directory, and Synapse writes its signing key
+    # there before it starts.
+    {
+      directory = "/var/lib/matrix-synapse";
+      user = "matrix-synapse";
+      group = "matrix-synapse";
+      mode = "0700";
+    }
   ];
 
   services.postgresql = {
