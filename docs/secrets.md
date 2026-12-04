@@ -2,7 +2,7 @@
 
 [Repository overview](../README.md) · [Storage](storage.md) · [Recovery](recovery.md) · [Security](security.md)
 
-[sops-nix](https://github.com/Mic92/sops-nix) manages the service secrets. sops encrypts `secrets/apollo.yaml` to two post-quantum age recipients: the admin key and Apollo’s host key. `.sops.yaml` lists both recipients. At activation, sops-nix decrypts the declared secrets to `/run/secrets`. Each module declares the owner and the mode of its secrets. Some files mix secret and non-secret settings, and sops-nix renders these files from templates. The operator provisions the initrd host key and the MAS files manually at the paths in the [credential inventory](#credential-inventory). Never put a secret value into a Nix expression, because every user can read Nix-store files. [Security](security.md#secrets) explains the reasons for this setup.
+[sops-nix](https://github.com/Mic92/sops-nix) manages the service secrets. sops encrypts `secrets/apollo.yaml` to two post-quantum age recipients: the admin key and Apollo’s host key. `.sops.yaml` lists both recipients. At activation, sops-nix decrypts the declared secrets to `/run/secrets`. Each module declares the owner and the mode of its secrets. Some files mix secret and non-secret settings, and sops-nix renders these files from templates. The operator provisions the initrd host key manually at the path in the [credential inventory](#credential-inventory). Never put a secret value into a Nix expression, because every user can read Nix-store files. [Security](security.md#secrets) explains the reasons for this setup.
 
 The INWX credentials for [DNS changes](operations.md#dns) are in `secrets/dnscontrol.yaml`. The file has the format of DNSControl’s `creds.json`, with the credentials under the key `inwx`. sops encrypts that file to the admin key only, because Apollo never changes DNS records.
 
@@ -57,17 +57,17 @@ A configured consumer or the boot reads each path in this table. A file below a 
 | `/run/secrets/wireguard_private_key` | sops secret `wireguard_private_key` | `root:root 0400`. If you change the key, coordinate the change with every peer. |
 | `/run/secrets/wireguard_psk_peer2` … `wireguard_psk_peer6` | sops secrets with the preshared key of each WireGuard peer. The last octet of the peer’s address gives each secret its name. | `root:root 0400`. Each key must match the client configuration of its peer. |
 | `/run/secrets/actual_openid_client_secret` | sops secret `actual_openid_client_secret` for Actual’s Authentik OIDC client | `root:root 0400`. `LoadCredential` passes the secret to the dynamic user. |
-| `/run/secrets/rendered/authentik.env` | systemd environment file. sops-nix renders it from a template with `authentik_secret_key`, `authentik_smtp_password`, and four OIDC client secrets: `actual_openid_client_secret`, `immich_openid_client_secret`, `matrix_openid_client_secret`, and `nextcloud_openid_client_secret`. The applications blueprint reads the client secrets. | `root:root 0400`. Preserve the secret key together with the database. Actual and Nextcloud read the same client secrets. The copies in Immich and MAS must match these values. |
+| `/run/secrets/rendered/authentik.env` | systemd environment file. sops-nix renders it from a template with `authentik_secret_key`, `authentik_smtp_password`, and four OIDC client secrets: `actual_openid_client_secret`, `immich_openid_client_secret`, `matrix_openid_client_secret`, and `nextcloud_openid_client_secret`. The applications blueprint reads the client secrets. | `root:root 0400`. Preserve the secret key together with the database. Actual, MAS, and Nextcloud read the same client secrets. The copy in Immich must match its value. |
 | `/run/secrets/rendered/synapse-secrets.yaml` | Template from the `synapse_*` secrets together with the email section. Synapse merges this file into its configuration. | `matrix-synapse` reader, `0400` |
-| `/var/lib/matrix-synapse/mas_secret` | Raw secret for the integration of MAS and Synapse. Same value as MAS’s `homeserver_secret`. | `matrix-synapse` reader, `0600` |
-| `/var/lib/private/matrix-authentication-service/secrets.yaml` | YAML with MAS encryption and signing keys, provider and client settings, and the SMTP password | Dynamic MAS reader, `0600` |
-| `/var/lib/private/matrix-authentication-service/homeserver_secret` | Raw secret for the integration of MAS and Synapse | Dynamic MAS reader, `0600`. The value must match Synapse’s runtime configuration. |
+| `/run/secrets/mas_homeserver_secret` | sops secret `mas_homeserver_secret` for the integration of MAS and Synapse | `matrix-synapse` reader, `0400`. Synapse reads the file, and `LoadCredential` passes the secret to MAS. |
+| `/run/secrets/mas_encryption_key`, `/run/secrets/mas_signing_key_1` … `mas_signing_key_4` | sops secrets: MAS’s encryption key in hexadecimal and its four signing keys in PEM | `root:root 0400`. `LoadCredential` passes the secrets to MAS’s dynamic user. With another encryption key, MAS can’t read the encrypted fields of its database. |
+| `/run/secrets/mas_smtp_password` | sops secret `mas_smtp_password`: password for `mas@ncrypt.at` | `root:root 0400`. `LoadCredential` passes the secret to MAS’s dynamic user. |
 | `/run/secrets/rendered/nextcloud-secrets.json` | Template from the `nextcloud_*` secrets (instance ID, salt, secret, SMTP password) | `root:root 0400`. `LoadCredential` passes the file to Nextcloud. |
 | `/run/secrets/nextcloud_openid_client_secret` | sops secret `nextcloud_openid_client_secret` for Nextcloud’s Authentik login | `root:root 0400`. `LoadCredential` passes the secret to `nextcloud-oidc.service`. |
 | `/run/secrets/rendered/pleroma-secret.exs` | Template from `pleroma_secret_key_base` and `pleroma_vapid_private_key`. The VAPID public key is in Nix. | `pleroma` reader, `0400`. The two VAPID keys must form a pair. |
 | `/run/secrets/rendered/vaultwarden.env` | Template from `vaultwarden_smtp_password`. systemd environment file. | `root:root 0400` |
 
-The values in sops have no quotes and no trailing newline. The exception is `borg_ssh_key`, which ends with a newline. Templates insert the values verbatim. The syntax of an environment file is not shell syntax, so do not source these files in a shell. Keep each MAS file complete, because the repository doesn’t declare the contents of the MAS files.
+The values in sops have no quotes and no trailing newline. The exception is `borg_ssh_key`, which ends with a newline. Templates insert the values verbatim. The syntax of an environment file is not shell syntax, so do not source these files in a shell.
 
 ## Identity and shared keys
 
@@ -76,7 +76,6 @@ The normal Ed25519 SSH host key and the machine ID come from `/persist/etc`. [St
 Restore each of these generated identities together with the state that contains it:
 
 - Synapse signing keys.
-- MAS encryption and signing keys.
 - Nextcloud instance configuration.
 - Vaultwarden keys.
 - Pleroma secrets and cookie.
@@ -84,8 +83,6 @@ Restore each of these generated identities together with the state that contains
 - ACME account keys.
 
 A restore of the database contents alone recovers neither the identity of an application nor its encrypted data.
-
-MAS’s homeserver secret must match Synapse’s integration configuration. MAS has local passwords disabled, so a login needs the upstream login configuration in MAS’s runtime YAML.
 
 ## Provisioning and access
 
@@ -97,6 +94,7 @@ On a new installation, these tools can generate the values:
 - SSH keys: `ssh-keygen`.
 - WireGuard keys: `wg genkey`.
 - Preshared keys: `wg genpsk`.
+- MAS’s encryption key and signing keys: `mas-cli config generate`.
 
 Generate each unrelated secret separately. During a recovery, restore the existing values. A replacement value gives no access to the existing Borg repository or to encrypted application state.
 

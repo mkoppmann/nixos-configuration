@@ -32,14 +32,13 @@ Impermanence binds each directory tree in this table to the corresponding path u
 | `/var/lib/acme` | ACME accounts and certificates |
 | `/var/lib/bitwarden_rs` | Vaultwarden attachments, sends, and keys |
 | `/var/lib/logrotate` | Rotation history at `status`. Directory `0700`. |
-| `/var/lib/matrix-synapse` | Synapse media, keys, and secrets |
+| `/var/lib/matrix-synapse` | Synapse media and keys |
 | `/var/lib/nextcloud` | Nextcloud files, configuration, and secrets |
 | `/var/lib/nixos` | NixOS account mappings and other module state |
 | `/var/lib/pleroma` | Pleroma uploads, static files, and secrets |
 | `/var/lib/postgresql` | Live PostgreSQL cluster, excluded from Borg |
 | `/var/lib/private/actual` | Actual dynamic-user state |
 | `/var/lib/private/authentik` | Authentik dynamic-user state |
-| `/var/lib/private/matrix-authentication-service` | MAS dynamic-user state and secrets |
 | `/var/lib/systemd/timers` | Persistent system timer timestamps, `root:root 0755` |
 | `/var/lib/systemd/timesync` | Saved clock state, `systemd-timesync:systemd-timesync 0755` |
 | `/home/mcp/.local/share/fish` | Fish history and other Fish data. Impermanence persists the whole directory, so Fish can replace its files atomically. |
@@ -57,7 +56,7 @@ These paths are directly on the persistent dataset and need no additional bind m
 
 The data of a service with a static user must keep its owner and the permissions of each file. Impermanence’s creation settings do not repair arbitrary existing trees. Do not set one owner or one mode recursively on all restored state.
 
-Actual, Authentik, and MAS use `DynamicUser` and `StateDirectory`. Their ordinary service paths resolve through the host’s `/var/lib/private` tree. Activation restricts both `/var/lib/private` and `/persist/var/lib/private` to `root:root 0700`. Activation doesn’t change the children of these directories. Dynamic account IDs and ID-mapped ownership can differ across boots or hosts. Inspect the access from the service’s namespace, and don’t assign old numeric UIDs. [Secrets](secrets.md#provisioning-and-access) describes this inspection.
+Actual and Authentik use `DynamicUser` and `StateDirectory`. Their ordinary service paths resolve through the host’s `/var/lib/private` tree. Activation restricts both `/var/lib/private` and `/persist/var/lib/private` to `root:root 0700`. Activation doesn’t change the children of these directories. Dynamic account IDs and ID-mapped ownership can differ across boots or hosts. Inspect the access from the service’s namespace, and don’t assign old numeric UIDs. [Secrets](secrets.md#provisioning-and-access) describes this inspection.
 
 Impermanence persists the Fish and logrotate directories instead of individual files, because both programs replace their state files atomically. Impermanence doesn’t persist the random seed in `/var/lib/systemd`, because the kernel gets its entropy from the CPU and the hypervisor.
 

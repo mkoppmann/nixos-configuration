@@ -119,7 +119,7 @@ in
       matrix_authentication_service = {
         enabled = true;
         endpoint = "http://127.0.0.1:8091/";
-        secret_path = "/var/lib/matrix-synapse/mas_secret";
+        secret_path = config.sops.secrets.mas_homeserver_secret.path;
       };
     };
   };
