@@ -85,6 +85,12 @@
               dnscontrol check --config ${self}/dns/dnsconfig.js
               touch $out
             '';
+            # Every virtual host belongs to a component of the advisory watch
+            # list, so a new host needs a decision about its software.
+            advisory-watch = pkgs.runCommand "advisory-watch" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+              python3 ${self}/advisories/poll.py --check --hosts ${self}/dns/hosts.json
+              touch $out
+            '';
             formatting = pkgs.runCommand "formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
               find ${self} -name '*.nix' -exec nixfmt --check {} +
               touch $out

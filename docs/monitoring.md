@@ -83,6 +83,36 @@ No check reports a newer Gatus release. To update Gatus, set the new tag and its
 docker buildx imagetools inspect ghcr.io/twin/gatus:TAG | grep -m1 Digest
 ```
 
+## New vulnerabilities
+
+Apollo’s automatic updates install a fix after nixpkgs ships it. Until then, a new vulnerability can need a mitigation from the operator. A [workflow](../.github/workflows/advisories.yml) therefore reads four sources every 15 minutes:
+
+- New records of the CVE List.
+- New entries of CISA’s catalog of Known Exploited Vulnerabilities.
+- Releases of the upstream projects whose notes mention a security fix.
+- Security advisories that the upstream projects publish on GitHub.
+
+[advisories/watch.json](../advisories/watch.json) lists the components within reach of an attacker and the rules that match a record to a component. A component of tier `daily` gets many records, so only the daily run reports it. Every run reports an exploited vulnerability.
+
+For new matches, [advisories/poll.py](../advisories/poll.py) opens an issue in a private repository. The issue lists references and component names, and no text from an advisory. An agent-based scheduled task reads the issue. It checks each match against Apollo’s configuration and versions and writes its verdict into the issue. If a match needs action, the task sends an alert to the operator’s phone and leaves the issue open. The task changes neither this repository nor Apollo.
+
+The issues are the script’s only state. A run reports only the matches that no issue lists yet, and it looks back further than 15 minutes. A skipped run therefore loses nothing.
+
+The script sends a ping to healthchecks.io after each run. It sends a failure in two cases: a source is unreadable, or an issue has no verdict after three hours. The task sends its own ping once a day. healthchecks.io therefore sends an alert when the workflow or the task stops.
+
+The workflow log holds counts only. The verdicts stay in the private repository, because a verdict can describe a weakness before its fix.
+
+The flake check `advisory-watch` validates the list. It fails while the hosts of the components differ from [dns/hosts.json](../dns/hosts.json). A new virtual host therefore needs a component. No check reports a new service without a virtual host, or a new library that reads data from the internet.
+
+The workflow reads two repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `TRIAGE_TOKEN` | Fine-grained token with read and write access to the issues of the private repository, and no other permission. Anyone with this token can open issues there. |
+| `ADVISORIES_HEALTHCHECK_URL` | Ping URL of a healthchecks.io check with a period of 15 minutes. Anyone with this URL can fake a ping. |
+
+To test the whole path, start the workflow by hand with the mode `test`. The script opens a test issue, and the task answers with a test alert and closes the issue.
+
 ## Commands
 
 ```bash

@@ -170,6 +170,8 @@ A binary cache supplies prebuilt packages. Apollo needs a long time to build Aut
 
 No CI workflow writes to the repository. A scheduled workflow could commit the lock file after its tests, but it would need write access. An attacker in control of such a workflow could then change Apollo. The scheduled checks only read the repository.
 
+A fix can need days to reach nixpkgs’ stable branch, and some vulnerabilities need a mitigation before a fix exists. A workflow therefore reports new vulnerabilities of the exposed components, and an agent-based scheduled task checks each report against Apollo’s configuration. [Monitoring](monitoring.md#new-vulnerabilities) describes this watch. The watch only sends alerts: the operator writes and deploys every mitigation. Two alternatives were rejected. A task that opens pull requests with mitigations would read text from attackers and write configuration that runs as root. A deploy from the operator’s phone would save a few hours, and the gap between an advisory and its fix lasts days. The workflow writes only issues in a private repository, with a token that has no other permission.
+
 The user `deploy`, which has no login, owns Apollo’s checkout. Git commands in the checkout run as `deploy` through sudo, so a change to the checkout takes the sudo password. [Operations](operations.md#deployment) describes the commands.
 
 ## Detection
@@ -236,6 +238,6 @@ Apollo doesn’t use these measures:
 | System-wide hardened allocator | The exposed runtimes use their own allocators. Risk of slowdowns and breakage. |
 | fail2ban | Nginx rate-limits the login endpoints, and the applications throttle logins themselves |
 | nix-mineral as an input | Desktop-oriented defaults, written for unstable, and another module input to review. The kernel settings here are set individually. |
-| Vulnerability scanners on the closure | Name and version matching is noisy, and nixpkgs’ fixes reach Apollo within hours anyway. The pinned inputs have their own checks against their branches. |
+| Vulnerability scanners on the closure | Name and version matching is noisy, and nixpkgs’ fixes reach Apollo within hours anyway. The pinned inputs have their own checks against their branches. The [advisory watch](monitoring.md#new-vulnerabilities) covers only the exposed components. |
 | Hiding addresses and host names | No security gain |
 | A `Content-Security-Policy` header from Nginx on every host | Each application sends the policy for its own pages. [Content-Security-Policy](#content-security-policy) explains the reasons for this. |

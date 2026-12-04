@@ -1,0 +1,164 @@
+{
+  "components": {
+    "nginx": {
+      "tier": "hourly",
+      "hosts": [
+        "cypherpunk.observer",
+        "mkoppmann.at",
+        "mta-sts.cypherpunk.observer",
+        "mta-sts.mkoppmann.at",
+        "ncrypt.at",
+        "wtcvss.mkoppmann.at",
+        "www.cypherpunk.observer",
+        "www.mkoppmann.at",
+        "www.ncrypt.at"
+      ],
+      "cna": [{ "vendor": "^(f5|nginx)", "product": "^nginx( open source| oss)?$" }],
+      "text": "\\bnginx\\b",
+      "kev": "\\bnginx\\b",
+      "github": [{ "repo": "nginx/nginx", "releases": true }]
+    },
+    "openssh": {
+      "tier": "hourly",
+      "cna": [{ "vendor": "openbsd|openssh", "product": "openssh" }],
+      "text": "\\bopenssh\\b",
+      "kev": "\\bopenssh\\b"
+    },
+    "openssl": {
+      "tier": "hourly",
+      "cna": [{ "vendor": "^openssl", "product": "^openssl$" }],
+      "text": "\\bopenssl\\b",
+      "kev": "\\bopenssl\\b",
+      "github": [{ "repo": "openssl/openssl", "releases": true }]
+    },
+    "linux-kernel": {
+      "tier": "hourly",
+      "cna": [{ "vendor": "^linux$", "product": "^linux$", "text": "wireguard" }],
+      "kev": "\\blinux\\b.*\\bkernel\\b"
+    },
+    "synapse": {
+      "tier": "hourly",
+      "hosts": ["matrix.ncrypt.at"],
+      "cna": [{ "vendor": "element-hq|matrix-org|matrix\\.org", "product": "^synapse$" }],
+      "text": "\\bsynapse\\b.*\\bmatrix\\b|\\bmatrix\\b.*\\bsynapse\\b",
+      "kev": "\\bsynapse\\b",
+      "github": [{ "repo": "element-hq/synapse", "releases": true, "advisories": true }]
+    },
+    "matrix-authentication-service": {
+      "tier": "hourly",
+      "hosts": ["auth.matrix.ncrypt.at"],
+      "cna": [{ "vendor": "element-hq|matrix-org", "product": "matrix-authentication-service" }],
+      "text": "matrix authentication service",
+      "kev": "matrix authentication service",
+      "github": [{ "repo": "element-hq/matrix-authentication-service", "releases": true, "advisories": true }]
+    },
+    "element-web": {
+      "tier": "hourly",
+      "hosts": ["chat.ncrypt.at"],
+      "cna": [{ "vendor": "element-hq|matrix-org|vector-im", "product": "element-web|matrix-react-sdk|matrix-js-sdk" }],
+      "text": "\\belement web\\b|matrix-js-sdk|matrix-react-sdk",
+      "kev": "\\belement\\b.*\\bmatrix\\b",
+      "github": [{ "repo": "element-hq/element-web", "releases": true, "advisories": true }]
+    },
+    "nextcloud": {
+      "tier": "hourly",
+      "hosts": ["cloud.ncrypt.at"],
+      "cna": [{ "vendor": "^nextcloud", "product": "^(?!.*(android|ios|desktop|client)).+" }],
+      "text": "\\bnextcloud\\b",
+      "kev": "\\bnextcloud\\b",
+      "github": [{ "repo": "nextcloud/security-advisories", "advisories": true, "exclude": "android|\\bios\\b|desktop" }]
+    },
+    "vaultwarden": {
+      "tier": "hourly",
+      "hosts": ["pw.ncrypt.at"],
+      "cna": [{ "vendor": "dani-garcia|vaultwarden", "product": "vaultwarden" }],
+      "text": "\\bvaultwarden\\b",
+      "kev": "\\bvaultwarden\\b",
+      "github": [{ "repo": "dani-garcia/vaultwarden", "releases": true, "advisories": true }]
+    },
+    "authentik": {
+      "tier": "hourly",
+      "hosts": ["idp.ncrypt.at"],
+      "cna": [{ "vendor": "goauthentik|authentik", "product": "authentik" }],
+      "text": "\\bauthentik\\b",
+      "kev": "\\bauthentik\\b",
+      "github": [{ "repo": "goauthentik/authentik", "releases": true, "advisories": true }]
+    },
+    "pleroma": {
+      "tier": "hourly",
+      "hosts": ["communicating.cypherpunk.observer", "media.communicating.cypherpunk.observer"],
+      "cna": [{ "vendor": ".", "product": "pleroma" }],
+      "text": "\\bpleroma\\b",
+      "kev": "\\bpleroma\\b"
+    },
+    "actual": {
+      "tier": "hourly",
+      "hosts": ["budget.ncrypt.at"],
+      "cna": [{ "vendor": "actualbudget", "product": "actual" }],
+      "text": "actual budget|actualbudget",
+      "kev": "actual budget",
+      "github": [{ "repo": "actualbudget/actual", "releases": true, "advisories": true }]
+    },
+    "immich": {
+      "tier": "hourly",
+      "hosts": ["photos.mkoppmann.at"],
+      "cna": [{ "vendor": "immich", "product": "immich" }],
+      "text": "\\bimmich\\b",
+      "kev": "\\bimmich\\b",
+      "github": [{ "repo": "immich-app/immich", "releases": true, "advisories": true }]
+    },
+    "php": {
+      "tier": "hourly",
+      "cna": [{ "vendor": "^php", "product": "php-src|^php$" }],
+      "kev": "^php\\b",
+      "github": [{ "repo": "php/php-src", "advisories": true }]
+    },
+    "erlang-otp": {
+      "tier": "hourly",
+      "cna": [{ "vendor": "erlang", "product": "otp" }],
+      "text": "\\berlang/otp\\b",
+      "kev": "\\berlang\\b",
+      "github": [{ "repo": "erlang/otp", "advisories": true }]
+    },
+    "pillow": {
+      "tier": "hourly",
+      "cna": [{ "vendor": "pillow", "product": "^pillow$" }],
+      "text": "\\bpillow\\b",
+      "kev": "\\bpillow\\b",
+      "github": [{ "repo": "python-pillow/Pillow", "advisories": true }]
+    },
+    "exiftool": {
+      "tier": "daily",
+      "text": "\\bexiftool\\b|image::exiftool",
+      "kev": "\\bexiftool\\b"
+    },
+    "image-libraries": {
+      "tier": "daily",
+      "text": "\\blib(gd|jpeg|jpeg-turbo|png|tiff|webp|heif|de265|exif|raw)\\b|\\bgiflib\\b|\\bopenjpeg\\b",
+      "text_any_vendor": true,
+      "kev": "\\blib(gd|png|tiff|webp|heif)\\b"
+    },
+    "libxml2": {
+      "tier": "daily",
+      "cna": [{ "vendor": "gnome|xmlsoft", "product": "libxml2|libxslt" }],
+      "text": "\\blibxml2\\b|\\blibxslt\\b",
+      "text_any_vendor": true,
+      "kev": "\\blibxml2\\b"
+    },
+    "pcre2": {
+      "tier": "daily",
+      "text": "\\bpcre2?\\b",
+      "text_any_vendor": true
+    },
+    "synapse-python-libraries": {
+      "tier": "daily",
+      "cna": [
+        { "vendor": "twisted", "product": "^(twisted|treq)$" },
+        { "vendor": "msgpack", "product": "^msgpack(-python)?$" },
+        { "vendor": "pyca", "product": "^cryptography$" },
+        { "vendor": "pyo3", "product": "^pyo3$" }
+      ],
+      "github": [{ "repo": "twisted/twisted", "advisories": true }]
+    }
+  }
+}
