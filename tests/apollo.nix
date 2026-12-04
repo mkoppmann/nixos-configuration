@@ -8,12 +8,13 @@ let
     minica --ca-key $out/key.pem --ca-cert $out/cert.pem --domains selfsigned.local
   '';
 
-  # Matrix Authentication Service’s keys and mail password, and the secret it
-  # shares with Synapse. None of them is in sops.
-  masSecrets =
-    pkgs.runCommand "mas-secrets.yaml"
+  # Matrix Authentication Service checks its keys before it starts, so they
+  # must be real. Like the values in sops, they end without a newline.
+  masKeys =
+    pkgs.runCommand "mas-keys.json"
       {
         nativeBuildInputs = [
+          pkgs.jq
           pkgs.matrix-authentication-service
           pkgs.yq-go
         ];
@@ -22,9 +23,14 @@ let
         # mas-cli sets up its HTTP client for every command, which fails
         # without CA certificates.
         export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
-        mas-cli config generate | yq '{"secrets": .secrets, "email": {"password": "testsecret"}}' > $out
+        mas-cli config generate | yq -o=json .secrets | jq '
+          {mas_encryption_key: .encryption}
+          + ([.keys[].key | rtrimstr("\n")]
+            | to_entries
+            | map({key: "mas_signing_key_\(.key + 1)", value})
+            | from_entries)
+        ' > $out
       '';
-  sharedSecret = pkgs.writeText "mas-shared-secret" "test-secret";
 
   secretValue =
     name:
@@ -77,6 +83,7 @@ pkgs.testers.runNixOSTest {
           secrets = lib.mapAttrs' (
             _: secret: lib.nameValuePair secret.key (secretValue secret.key)
           ) config.sops.secrets;
+          generated = masKeys;
         })
       ];
       # Replaced by the fixture above.
@@ -132,13 +139,8 @@ pkgs.testers.runNixOSTest {
 
             install -D -o acme -g acme -m 600 -t /persist/var/lib/acme/.minica ${ca}/key.pem ${ca}/cert.pem
 
-            mas=/persist/var/lib/private/matrix-authentication-service
-            install -D -m 600 ${masSecrets} $mas/secrets.yaml
-            install -m 600 ${sharedSecret} $mas/homeserver_secret
-
-            synapse=/persist/var/lib/matrix-synapse
-            install -d -o matrix-synapse -g matrix-synapse -m 700 $synapse
-            install -o matrix-synapse -g matrix-synapse -m 600 ${sharedSecret} $synapse/mas_secret
+            # Synapse writes its signing key into this directory.
+            install -d -o matrix-synapse -g matrix-synapse -m 700 /persist/var/lib/matrix-synapse
           '';
         };
         createPersistentStorageDirs.deps = [ "testState" ];

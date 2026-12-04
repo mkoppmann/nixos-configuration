@@ -75,4 +75,4 @@ PostgreSQL 16 accepts connections on its Unix socket with peer authentication, a
 
 A separate one-shot unit runs Authentik’s database migrations. The server and the worker start only after this unit succeeded. Authentik’s OAuth2 providers sign tokens with Authentik’s self-signed key. Authentik’s database stores this key, and the key is independent of the TLS certificate.
 
-Actual, Authentik, and MAS use dynamic users and systemd state directories. [Storage](storage.md#ownership-and-file-behavior) describes the ownership of their files.
+Actual and Authentik use dynamic users and systemd state directories. [Storage](storage.md#ownership-and-file-behavior) describes the ownership of their files. MAS also runs as a dynamic user and keeps no files.

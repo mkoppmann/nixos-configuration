@@ -1,15 +1,43 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   inherit (import ../../../lib/nginx-headers.nix) proxy-hsts x-content-type-options;
-  secretsDir = "/var/lib/private/matrix-authentication-service";
+
+  unit = "matrix-authentication-service.service";
+
+  signingKeys = map (number: "mas_signing_key_${toString number}") (lib.range 1 4);
+
+  # systemd passes these sops secrets to MAS as credentials of the same name.
+  credentials = [
+    "mas_encryption_key"
+    "mas_smtp_password"
+    "mas_homeserver_secret"
+    "matrix_openid_client_secret"
+  ]
+  ++ signingKeys;
+
+  # The module replaces the variable when MAS starts.
+  credential = name: "\${CREDENTIALS_DIRECTORY}/${name}";
 in
 {
+  sops.secrets =
+    lib.genAttrs credentials (_: {
+      restartUnits = [ unit ];
+    })
+    // {
+      # Synapse reads the file itself. MAS gets a copy from systemd.
+      mas_homeserver_secret = {
+        owner = "matrix-synapse";
+        restartUnits = [
+          unit
+          "matrix-synapse.service"
+        ];
+      };
+    };
+
   services.matrix-authentication-service = {
     enable = true;
 
-    extraConfigFiles = [
-      "${secretsDir}/secrets.yaml"
-    ];
+    credentials = lib.genAttrs credentials (name: config.sops.secrets.${name}.path);
 
     settings = {
       http = {
@@ -45,8 +73,44 @@ in
         kind = "synapse";
         homeserver = "ncrypt.at";
         endpoint = "http://127.0.0.1:8008";
-        secret_file = "${secretsDir}/homeserver_secret";
+        secret_file = credential "mas_homeserver_secret";
       };
+
+      secrets = {
+        encryption_file = credential "mas_encryption_key";
+        # Without a kid, MAS names each key by its thumbprint.
+        keys = map (name: { key_file = credential name; }) signingKeys;
+      };
+
+      # Every login goes through Authentik. MAS finds its users’ links to
+      # Authentik by this id.
+      upstream_oauth2.providers = [
+        {
+          id = "01KHPE6SE3SVE65KJY6RHN4G7J";
+          synapse_idp_id = "oidc-authentik";
+          human_name = "Authentik";
+          issuer = "https://idp.ncrypt.at/application/o/matrix/";
+          client_id = "twPr3ojwR4YML11WSd5Ur5lV3H9SqiJXQLuUEXFQ";
+          client_secret_file = credential "matrix_openid_client_secret";
+          token_endpoint_auth_method = "client_secret_basic";
+          scope = "openid profile email";
+          claims_imports = {
+            localpart = {
+              action = "require";
+              on_conflict = "set";
+              template = "{{ user.preferred_username }}";
+            };
+            displayname = {
+              action = "suggest";
+              template = "{{ user.name }}";
+            };
+            email = {
+              action = "suggest";
+              template = "{{ user.email }}";
+            };
+          };
+        }
+      ];
 
       email = {
         from = "\"Matrix Authentication Service\" <mas@ncrypt.at>";
@@ -56,6 +120,7 @@ in
         hostname = "smtp.webspace.bz";
         port = 465;
         username = "mas@ncrypt.at";
+        password_file = credential "mas_smtp_password";
       };
 
       passwords.enabled = false;
@@ -95,10 +160,6 @@ in
       meta skuid 61184-65519 tcp dport 8008 accept
     }
   '';
-
-  environment.persistence."/persist".directories = [
-    "/var/lib/private/matrix-authentication-service"
-  ];
 
   services.postgresql = {
     ensureDatabases = [ "matrix-authentication-service" ];
