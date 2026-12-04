@@ -229,6 +229,11 @@ pkgs.testers.runNixOSTest {
       with subtest("A client that offers only the hybrid key exchange connects"):
           apollo.succeed("curl -fsS -o /dev/null --tlsv1.3 --curves X25519MLKEM768 https://www.ncrypt.at/")
 
+      with subtest("Nginx refuses TLS 1.2"):
+          # 35 is curl’s exit status for a failed handshake. A bare failure
+          # would also pass when the name or the port is wrong.
+          apollo.succeed("rc=0; curl -sS -o /dev/null --tls-max 1.2 https://www.ncrypt.at/ || rc=$?; test $rc -eq 35")
+
       with subtest("Every response has one HSTS header"):
           urls = [f"https://{host}/" for host in hosts] + [url for url, _ in backends] + own_headers
           for url in urls:

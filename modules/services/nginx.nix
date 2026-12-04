@@ -160,6 +160,8 @@ in
       recommendedOptimisation = true;
       recommendedProxySettings = true;
       recommendedTlsSettings = true;
+      # Only TLS 1.3 has the hybrid key exchange.
+      sslProtocols = "TLSv1.3";
 
       # Service modules apply `limit_req zone=login` to their login endpoints.
       # Only POST requests count, so page loads and reads stay unlimited.

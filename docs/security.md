@@ -213,7 +213,7 @@ In this table, “Symmetric” marks a use without public-key cryptography. “N
 | SSH host keys and the operator’s key | Ed25519 | No |
 | WireGuard | The key exchange of WireGuard is classical. A preshared key for each peer protects recorded traffic. | Yes, through the preshared key |
 | Secrets in the repository | sops with post-quantum age keys from `age-keygen -pq` | Yes |
-| HTTPS key exchange | Nginx’s list of groups is the hybrid `X25519MLKEM768`, then `X25519`, `P-256`, and `P-384`. The list comes from the recommended TLS settings of NixOS. Nginx also accepts TLS 1.2, which has no hybrid. Nginx issues no session tickets, so no single key decrypts recorded TLS 1.2 sessions. A [test](../tests/nginx-config.nix) fails if the list, the TLS versions, or the ticket setting differ from this row. | Only with TLS 1.3 and a client that supports the hybrid |
+| HTTPS key exchange | Nginx’s list of groups is the hybrid `X25519MLKEM768`, then `X25519`, `P-256`, and `P-384`. The list comes from the recommended TLS settings of NixOS. Nginx accepts only TLS 1.3, because TLS 1.2 has no hybrid. Nginx issues no session tickets. A [test](../tests/nginx-config.nix) fails if the list or the ticket setting differ from this row, and the [whole-system test](../tests/apollo.nix) fails if Nginx accepts TLS 1.2. | Only with a client that supports the hybrid |
 | HTTPS certificates | ACME certificates with ECDSA P-256 keys, the default of NixOS. The same test fails if a certificate has another key type. | No |
 | Disk | ZFS with `aes-256-gcm` and a passphrase | Symmetric |
 | Backup repository | Borg with `repokey-blake2` and a passphrase | Symmetric |
