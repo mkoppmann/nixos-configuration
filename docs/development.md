@@ -23,6 +23,7 @@ With `--no-build`, Nix evaluates the complete `x86_64-linux` system and every ch
 - Formatting and lints.
 - The DNS records.
 - The Gatus configuration.
+- The advisory watch list.
 - The encrypted secrets.
 - The targets of Markdown links.
 

@@ -1,0 +1,56 @@
+name: advisories
+
+on:
+  # GitHub starts a scheduled run late under load and sometimes skips one. The
+  # script looks back further than the interval, so a skipped run loses nothing.
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+    # The daily run also reports the components of tier daily.
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "regular, daily, or test (opens a test issue)"
+        type: choice
+        options:
+          - regular
+          - daily
+          - test
+        default: regular
+
+permissions:
+  contents: read
+
+# One run at a time: a second run would read the issues before the first run
+# wrote its matches.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    # A fork has neither the secrets nor Apollo’s services.
+    if: github.repository == 'mkoppmann/nixos-configuration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: advisories
+
+      # The token reads and writes the issues of the triage repository and
+      # nothing else. The log holds counts only.
+      - name: Report new matches
+        env:
+          TRIAGE_REPOSITORY: mkoppmann/delphi
+          TRIAGE_TOKEN: ${{ secrets.TRIAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          HEALTHCHECK_URL: ${{ secrets.ADVISORIES_HEALTHCHECK_URL }}
+          MODE: ${{ github.event.schedule == '41 3 * * *' && 'daily' || inputs.mode }}
+        run: |
+          case "$MODE" in
+            daily) python3 -I advisories/poll.py --daily ;;
+            test) python3 -I advisories/poll.py --test ;;
+            *) python3 -I advisories/poll.py ;;
+          esac

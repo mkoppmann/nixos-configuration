@@ -46,7 +46,8 @@ Nix takes longer to learn than a playbook. In exchange, many mistakes appear as 
 | [modules/system/](modules/system/) | Apollo itself: boot, disk layout, persistence, kernel, network and access, users, Nix, secrets, backups, monitoring, and automatic updates |
 | [modules/services/](modules/services/) | One module per service, or a directory for a service with several files. Each module declares its virtual host, database, persisted state, secrets, and sandbox. The shared services Nginx and PostgreSQL are here too. |
 | [dns/](dns/) | DNS records of the three zones for DNSControl, and the list of web hosts. A flake check compares this list with the virtual hosts. |
+| [advisories/](advisories/) | Watch list and script for new vulnerabilities of the exposed components. A flake check compares the hosts of the components with the DNS hosts. |
 | [gatus/](gatus/) | Gatus configuration for a machine outside Apollo. Gatus requests every web host like a user. A flake check compares the checked hosts with the DNS hosts. |
 | [lib/](lib/) | Shared Nginx header snippets |
 | [tests/](tests/) | NixOS VM tests and a test of the generated Nginx configuration: its syntax and its TLS settings. The VM tests boot the complete configuration, install on the disk layout, and unlock the encrypted pool over SSH. They also cover hardening, post-quantum secrets, backup and restore, the Authentik and Nextcloud sandboxes, and Pleroma with its command line. |
-| [.github/workflows/](.github/workflows/) | CI: secret scan, tests, link check, and system build on every push |
+| [.github/workflows/](.github/workflows/) | CI: secret scan, tests, link check, and system build on every push. A second workflow reports new vulnerabilities. |
