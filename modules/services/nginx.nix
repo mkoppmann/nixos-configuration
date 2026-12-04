@@ -169,12 +169,6 @@ in
         # Requests are not logged. A host that wants a log declares its own.
         access_log off;
 
-        # A ticket holds the keys of a TLS 1.2 session, encrypted with a key
-        # that Nginx keeps in memory. That one key would decrypt every
-        # recorded session with a ticket. Clients resume sessions from
-        # Nginx’s cache instead.
-        ssl_session_tickets off;
-
         # IPv6 clients count by their /64: a client chooses its addresses
         # within that network freely.
         map $remote_addr $login_limit_client {
