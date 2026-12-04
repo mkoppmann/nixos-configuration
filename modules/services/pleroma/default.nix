@@ -150,7 +150,9 @@ in
           proxy_opts: [redirect_on_failure: true],
           invalidation: [enabled: true]
 
-        config :pleroma, :media_preview_proxy, enabled: true
+        # A preview needs image and video decoders for files from other
+        # servers. Clients load the proxied original instead.
+        config :pleroma, :media_preview_proxy, enabled: false
 
         config :pleroma, :instances_favicons, enabled: true
 
@@ -250,11 +252,8 @@ in
 
   systemd.services.pleroma = {
     environment = distribution;
-    path = [
-      pkgs.exiftool
-      pkgs.ffmpeg
-      pkgs.imagemagick
-    ];
+    # The Mogrify upload filter starts ImageMagick.
+    path = [ pkgs.imagemagick ];
     # The sandbox of nixpkgs’ Akkoma module. Without MemoryDenyWriteExecute,
     # which the Erlang VM’s JIT can’t run under.
     serviceConfig = {

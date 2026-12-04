@@ -15,6 +15,7 @@ The attack surface is every part of Apollo within reach of an attacker. Where se
 - The application settings are in Nix. Pleroma ignores the settings in its database, and Vaultwarden has no admin page. An administrator login therefore can’t change the configuration of these two applications. A blueprint defines Authentik’s applications. [Design](design.md#repository) lists every case.
 - Nginx serves the static sites and Element Web from the Nix store. The Nix store is read-only, and these sites need no application server.
 - Nginx keeps no access log. An access log would hold the address of every visitor.
+- Pleroma creates no previews of remote media. A preview needs image and video decoders for files from other servers. Clients load the proxied original instead, which is larger than a preview.
 
 ## Access
 
