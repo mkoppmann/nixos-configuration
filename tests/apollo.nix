@@ -89,6 +89,9 @@ pkgs.testers.runNixOSTest {
       # Replaced by the fixture above.
       disabledModules = [ ../modules/system/secrets.nix ];
 
+      # The test also runs on a builder with another architecture.
+      nixpkgs.hostPlatform = lib.mkForce pkgs.stdenv.hostPlatform.system;
+
       virtualisation = {
         cores = 4;
         memorySize = 8192;

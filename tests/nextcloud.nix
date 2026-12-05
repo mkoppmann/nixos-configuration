@@ -1,4 +1,4 @@
-{ pkgs, package }:
+{ pkgs, version }:
 let
   adminpass = "only-for-this-test";
   curl = "curl -sSf -u root:${adminpass}";
@@ -15,7 +15,8 @@ pkgs.testers.runNixOSTest {
 
     services.nextcloud = {
       enable = true;
-      inherit package;
+      # Apollo’s release, built for the system of the test.
+      package = pkgs."nextcloud${pkgs.lib.versions.major version}";
       hostName = "nextcloud";
       configureRedis = true;
       database.createLocally = true;
