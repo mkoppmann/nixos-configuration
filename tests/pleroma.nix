@@ -97,7 +97,7 @@ pkgs.testers.runNixOSTest {
         machine.succeed("${count "not local"} | grep -Fx 0")
         machine.succeed("${count "local"} | grep -Fx 1")
 
-    with subtest("exiftool removes the GPS tags from an upload and keeps the other tags"):
+    with subtest("Pleroma removes the GPS tags from an upload and keeps the other tags"):
         assert machine.succeed("${tags} ${photo}").splitlines() == ["10", "test"]
         machine.succeed(
             "${withCookie} pleroma_ctl user new uploader uploader@example.test"

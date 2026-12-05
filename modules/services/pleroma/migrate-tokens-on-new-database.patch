@@ -1,0 +1,16 @@
+--- a/priv/repo/migrations/20200907092050_move_tokens_expiration_into_oban.exs	2026-12-05 12:24:43
++++ b/priv/repo/migrations/20200907092050_move_tokens_expiration_into_oban.exs	2026-12-05 12:24:43
+@@ -18,7 +18,12 @@
+     )
+ 
+     if Pleroma.Config.get([:oauth2, :clean_expired_tokens]) do
+-      from(t in Pleroma.Web.OAuth.Token, where: t.valid_until > ^NaiveDateTime.utc_now())
++      # Only the columns that exist at this migration. The schema has columns
++      # that later migrations add.
++      from(t in Pleroma.Web.OAuth.Token,
++        where: t.valid_until > ^NaiveDateTime.utc_now(),
++        select: %{id: t.id, valid_until: t.valid_until}
++      )
+       |> Pleroma.Repo.stream()
+       |> Stream.each(fn token ->
+         enqueue(%{
