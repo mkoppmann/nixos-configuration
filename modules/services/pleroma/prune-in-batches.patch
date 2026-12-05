@@ -1,6 +1,6 @@
---- a/lib/mix/tasks/pleroma/database.ex	2026-11-16 18:47:32
-+++ b/lib/mix/tasks/pleroma/database.ex	2026-11-16 18:48:08
-@@ -187,39 +187,37 @@
+--- a/lib/mix/tasks/pleroma/database.ex	2026-12-05 12:04:47
++++ b/lib/mix/tasks/pleroma/database.ex	2026-12-05 12:04:47
+@@ -188,39 +188,37 @@
      end
  
      if Keyword.get(options, :prune_orphaned_activities) do
@@ -70,8 +70,8 @@
      end
  
      """
-@@ -389,4 +387,41 @@
-       shell_info(inspect(result))
+@@ -516,4 +514,41 @@
+         report_window_tokens(error, form)
      end
    end
 +

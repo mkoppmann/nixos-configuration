@@ -16,7 +16,7 @@ The attack surface is every part of Apollo within reach of an attacker. Where se
 - Nginx serves the static sites and Element Web from the Nix store. The Nix store is read-only, and these sites need no application server.
 - Nginx keeps no access log. An access log would hold the address of every visitor.
 - Pleroma creates no previews of remote media. A preview needs image and video decoders for files from other servers. Clients load the proxied original instead, which is larger than a preview.
-- Pleroma starts no image decoder for an upload. exiftool removes the GPS tags from most uploaded images and reads only the metadata of a file. [Services](services.md#http-routing-and-limits) lists the image types that keep their tags.
+- Pleroma starts no image decoder for an upload. An upload filter in Pleroma’s own code removes the GPS tags from most uploaded images and reads only the metadata of a file. [Services](services.md#http-routing-and-limits) lists the image types that keep their tags.
 
 ## Access
 
