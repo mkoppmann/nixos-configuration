@@ -13,9 +13,9 @@ nix fmt
 nix flake check --no-build --all-systems
 ```
 
-With `--no-build`, Nix evaluates the complete `x86_64-linux` system and every check, and builds nothing. Nix only sees Git-tracked files, so run `git add` on new files first.
+With `--no-build`, Nix evaluates the complete `x86_64-linux` system and every check of every system, and builds nothing. Nix only sees Git-tracked files, so run `git add` on new files first.
 
-[CI](../.github/workflows/check.yml) runs on every push. It scans the Git history for secrets and builds every flake check:
+[CI](../.github/workflows/check.yml) runs on every push. It scans the Git history for secrets and builds every `x86_64-linux` flake check:
 
 - The system closure.
 - The NixOS VM tests.
@@ -31,7 +31,15 @@ The whole-system test, which boots the complete configuration, runs in a second 
 
 The same workflow runs four times a day on `main`. It first updates the inputs listed in [updated-inputs.json](../modules/system/updated-inputs.json). Apollo’s [automatic updates](operations.md#automatic-updates) update the same inputs. The workflow commits nothing. GitHub sends the mail about a failed scheduled run to one user. At first, the recipient is the creator of the workflow. A user who changes the schedule becomes the recipient. A user who enables the stopped workflow again also becomes the recipient. GitHub stops the schedule in a repository without activity for 60 days.
 
-A check that passes on macOS doesn’t prove the Linux build. The Linux build sandbox differs from the macOS sandbox, for example in its CA certificates. Linux builds and VM tests run in CI only.
+A check that passes on macOS doesn’t prove the Linux build. The Linux build sandbox differs from the macOS sandbox, for example in its CA certificates.
+
+The flake has the VM tests and the Gatus check for `aarch64-linux` too. A machine with an `aarch64-linux` builder that has KVM runs them without CI:
+
+```bash
+nix build --print-build-logs .#checks.aarch64-linux.secrets
+```
+
+Such a run differs from CI in two points. The test machines are `aarch64-linux`. Apollo is `x86_64-linux`, and only CI tests that architecture. `toplevel` and `nginx-config` use Apollo’s own system, so they exist only for `x86_64-linux`.
 
 ## Comparing system builds
 
