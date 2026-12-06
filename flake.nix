@@ -120,8 +120,8 @@
           }))
           (
             let
-              # CI builds the x86_64-linux checks. A machine with an
-              # aarch64-linux builder runs the others without CI.
+              # CI builds the x86_64-linux checks. A machine with an ARM
+              # processor runs the others without CI.
               linuxChecks =
                 pkgs:
                 let
@@ -182,6 +182,35 @@
             in
             {
               aarch64-linux = linuxChecks nixpkgs.legacyPackages.aarch64-linux;
+              # macOS runs the test driver and QEMU itself. The test machines
+              # stay aarch64-linux, and an aarch64-linux builder builds them.
+              aarch64-darwin =
+                nixpkgs.lib.mapAttrs
+                  (
+                    _: test:
+                    test.extend {
+                      modules = [
+                        (
+                          { lib, ... }:
+                          {
+                            hostPkgs = lib.mkForce nixpkgs.legacyPackages.aarch64-darwin;
+                            # A macOS build can run without a sandbox, so QEMU
+                            # gives the test machines no way to the network.
+                            defaults.virtualisation.restrictNetwork = true;
+                          }
+                        )
+                      ];
+                    }
+                  )
+                  (
+                    removeAttrs (linuxChecks nixpkgs.legacyPackages.aarch64-linux) [
+                      # disko’s test library puts a Linux program into the test
+                      # driver.
+                      "disk-layout"
+                      # Without a sandbox, Gatus reaches the real hosts.
+                      "gatus-config"
+                    ]
+                  );
               x86_64-linux = linuxChecks nixpkgs.legacyPackages.x86_64-linux // {
                 toplevel = self.nixosConfigurations.apollo.config.system.build.toplevel;
                 nginx-config = import ./tests/nginx-config.nix {

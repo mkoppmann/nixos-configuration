@@ -25,7 +25,7 @@ The repository is the complete configuration of Apollo, a single NixOS server, a
 - Each service module owns everything of its service. Host concerns go in `modules/system/`, and services go in `modules/services/`. `configuration.nix` holds the single, explicit import list.
 - Validate with `nix fmt` and `nix flake check --no-build --all-systems`. Nix ignores files that Git doesn’t track: `git add` new files first.
 - Prove that a refactor leaves the system unchanged: [compare derivations](docs/development.md#comparing-system-builds).
-- A macOS machine can’t build the Linux checks, such as the VM tests, without a Linux builder. With an `aarch64-linux` builder, build `.#checks.aarch64-linux.NAME`. Only CI builds the `x86_64-linux` checks. A check that passes locally can still fail there.
+- A macOS machine can’t run the VM tests without an `aarch64-linux` builder. With such a builder, build `.#checks.aarch64-darwin.NAME`. `disk-layout` and `gatus-config` exist only as `.#checks.aarch64-linux.NAME`. Only CI builds the `x86_64-linux` checks. A check that passes locally can still fail there.
 - Update the docs in the same branch. Keep lists that go stale out of the README.
 
 ## Commits
