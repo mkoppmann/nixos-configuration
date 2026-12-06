@@ -33,13 +33,29 @@ The same workflow runs four times a day on `main`. It first updates the inputs l
 
 A check that passes on macOS doesn’t prove the Linux build. The Linux build sandbox differs from the macOS sandbox, for example in its CA certificates.
 
-The flake has the VM tests and the Gatus check for `aarch64-linux` too. A machine with an `aarch64-linux` builder that has KVM runs them without CI:
+A machine with an ARM processor runs the VM tests without CI. The machine needs an `aarch64-linux` builder, which builds the systems of the test machines.
+
+On macOS, build a VM test as an `aarch64-darwin` check:
 
 ```bash
-nix build --print-build-logs .#checks.aarch64-linux.secrets
+nix build --print-build-logs .#checks.aarch64-darwin.secrets
 ```
 
-Such a run differs from CI in two points. The test machines are `aarch64-linux`. Apollo is `x86_64-linux`, and only CI tests that architecture. `toplevel` and `nginx-config` use Apollo’s own system, so they exist only for `x86_64-linux`.
+The test driver and QEMU then run on macOS, and the test machines are `aarch64-linux`. A macOS build can run without a sandbox, so QEMU gives the test machines no way to the network. A `nix flake check` without `--no-build` runs these tests too.
+
+Two checks have no `aarch64-darwin` variant. In `disk-layout`, disko’s test library puts a Linux program into the test driver. `gatus-config` starts Gatus, which reaches the real hosts without a sandbox. The builder runs both as `aarch64-linux` checks, and it runs the other VM tests in the same way:
+
+```bash
+nix build --print-build-logs .#checks.aarch64-linux.disk-layout
+```
+
+The builder needs KVM for an `aarch64-linux` VM test. If the builder is a virtual machine, the test machines boot slowly. The test driver stops a test with `Shell did not start in time` when a test machine boots too slowly.
+
+A local run differs from CI in three points:
+
+- The test machines are `aarch64-linux`. Apollo is `x86_64-linux`, and only CI tests that architecture.
+- `toplevel` and `nginx-config` use Apollo’s own system, so they exist only for `x86_64-linux`.
+- In an `aarch64-darwin` check, the test driver and QEMU are macOS programs.
 
 ## Comparing system builds
 
