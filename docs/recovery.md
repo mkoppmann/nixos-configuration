@@ -8,7 +8,7 @@ Keep these items accessible without Apollo, its SSO, mail, or password manager h
 
 - The provider console and rescue access, the DNS administration, and the recovery codes for both.
 - The administrator SSH key, the verified SSH host fingerprints, the `mcp` sudo password, and the ZFS passphrase.
-- The sops admin key, which is in KeePass, and ideally the sops host key.
+- The sops admin key, which is in KeePass, and the sops host key.
 - The Borg passphrase, the Storage Box SSH key or login, and the exported Borg repository key. `sudo borg-job-sidechest key export` exports that key.
 - End-user material, which the server backups don’t replace: Vaultwarden master passwords, Matrix recovery keys, and Actual budget passwords.
 
@@ -52,7 +52,7 @@ If the repository’s key is damaged, `borg key import` restores it from the exp
 2. Keep a copy of the application’s current files and a fresh dump of its database from `pg_dump --format=custom`.
 3. Copy the application’s files back from `/recovery/persist/…` with `rsync -aHAX --numeric-ids`, which keeps their [ownership](storage.md#ownership).
 4. [Restore the database](#restore-a-database) from `/recovery/persist/var/backup/postgresql/NAME.sql`.
-5. Start the application again, and check the logins and the data. For Nextcloud, run `occ files:scan --all`.
+5. Start the application again, and check the logins and the data. For Nextcloud, run `nextcloud-occ files:scan --all`.
 
 ## Rebuild on a new server
 
@@ -96,7 +96,7 @@ sudo -u postgres psql -X --host=/run/postgresql --dbname=postgres \
 
 Both services must be ready. With peer authentication, the OS user `postgres` administers all databases without a password.
 
-Declarative provisioning creates the [configured databases and owning roles](backups.md#nightly-run). On a new cluster, it creates Synapse’s database with the collation `C`, which Synapse requires. Other role attributes, memberships, tablespaces, and extension packages are not reconstructed. Inspect the selected exports for these dependencies. Don’t suppress an error about a missing owner or about an ACL.
+Declarative provisioning creates the [configured databases](services.md#applications) and, for each, an owning role of the same name. On a new cluster, the Synapse module creates Synapse’s database with the collation `C`, which Synapse requires. Other role attributes, memberships, tablespaces, and extension packages are not reconstructed. Inspect the selected exports for these dependencies. Don’t suppress an error about a missing owner or about an ACL.
 
 ### Restore globals
 
@@ -124,7 +124,7 @@ The [PostgreSQL globals reference](https://www.postgresql.org/docs/16/app-pg-dum
 
 ### Inspect an application archive
 
-Choose one database from the backup inventory. This example uses Nextcloud:
+Choose the dump of one application. This example uses Nextcloud:
 
 ```bash
 restore_database=nextcloud

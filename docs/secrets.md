@@ -62,6 +62,7 @@ The sops secrets are decrypted to `/run/secrets` and the rendered templates to `
 | `mas_homeserver_secret` | Secret for the integration of MAS and Synapse | Readable by `matrix-synapse` |
 | `mas_encryption_key`, `mas_signing_key_1` … `mas_signing_key_4` | MAS’s encryption key in hexadecimal and its signing keys in PEM | With another encryption key, MAS can’t read the encrypted fields of its database. |
 | `mas_smtp_password` | Password for `mas@ncrypt.at` | |
+| `matrix_openid_client_secret` | Secret of MAS’s Authentik OIDC client | |
 | `rendered/nextcloud-secrets.json` | The `nextcloud_*` secrets: instance ID, salt, secret, and SMTP password | |
 | `nextcloud_openid_client_secret` | Secret of Nextcloud’s Authentik login | |
 | `rendered/pleroma-secret.exs` | `pleroma_secret_key_base` and `pleroma_vapid_private_key`. The VAPID public key is in Nix. | Readable by `pleroma`. The two VAPID keys must form a pair. |

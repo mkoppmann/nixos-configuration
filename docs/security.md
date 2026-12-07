@@ -4,7 +4,7 @@
 
 Apollo is a personal server that hosts services for friends and family. Most services need to be available on the internet.
 
-Three ports are open to the internet: 80 and 443 for Nginx, 51820 for WireGuard. Nginx terminates HTTPS and acts as reverse proxy to the backend applications. WireGuard is used as VPN.
+Three ports are open to the internet: 80 and 443 for Nginx, 51820 for WireGuard. Nginx terminates HTTPS and acts as reverse proxy to the backend applications. WireGuard is used as VPN. During boot, port 2222 is open instead, for the SSH server of the [remote unlock](operations.md#remote-unlock).
 
 Several applications use Authentik as identity provider for OpenID Connect (OIDC).
 
@@ -16,9 +16,9 @@ Apollo’s design tries to avoid a large attack surface. Here are some examples:
 
 - PostgreSQL uses peer authentication over Unix sockets. This lets the kernel handle the authentication, and services don’t need to manage separate database credentials. In addition, this allows disabling PostgreSQL’s network. A Unix socket is also faster than a TCP connection.
 - Every boot resets the root file system to an empty ZFS snapshot. Only the explicitly-defined paths survive. Everything else is gone after a reboot. This is described in [Storage](storage.md#filesystems-and-boot).
-- The application settings are in Nix, where possible. This makes it easy to disable Vaultwarden’s admin page, for example, and makes the setup more reproducible. [Design](design.md#repository) lists every case.
+- The application settings are in Nix, where possible. This makes it easy to disable Vaultwarden’s admin page, for example, and makes the setup more reproducible. [Design](design.md#repository) lists examples.
 - Nginx serves the static sites and Element Web directly from the Nix store, which is read-only.
-- Nginx keeps no access log as it would hold the address of every visitor.
+- Nginx keeps no access log as it would hold the address of every visitor. Only `www.mkoppmann.at` has a [log of its page views](services.md#http-routing-and-limits), but this log has no IP addresses.
 - Pleroma creates no previews of remote media. A preview needs image and video decoders for files from untrusted servers. These decoders had a lot of security vulnerabilities in the past.
 
 ## Access
@@ -159,7 +159,7 @@ The credentials for INWX, the registrar and DNS host of the domains, are only en
 
 Automatic updates install nixpkgs’ security fixes within hours, as described in [Design](design.md#updates-and-deployment).
 
-Apollo doesn’t update `authentik-nix`, `sops-nix`, `impermanence`, and `disko` automatically. They provide NixOS modules, which run as root, from branches that nobody reviews for Apollo. The operator only changes these pinned inputs with a reviewed commit to the lock file. The cost is that Apollo gets their fixes only after such an update. A weekly check sends a mail with their newer commits, and a daily one when authentik-nix offers a newer Authentik.
+Apollo doesn’t update `authentik-nix`, `sops-nix`, `impermanence`, and `disko` automatically. They provide NixOS modules, which run as root, from branches that nobody reviews for Apollo. The operator only changes these pinned inputs with a reviewed commit to the lock file. The cost is that Apollo gets their fixes only after such an update. A weekly check sends a mail with their newer commits, and a daily one when authentik-nix offers a different Authentik release than the pinned release.
 
 Apollo needs a long time to build Authentik, so Nix is allowed to fetch it from the third-party nix-community cache. Nix asks cache.nixos.org first, so the accepted risk is that the nix-community cache can supply any path missing from it.
 
@@ -206,7 +206,7 @@ In this table, “Symmetric” marks a use without public-key cryptography, and 
 
 | Use | Cryptography | Post-quantum |
 | --- | --- | --- |
-| SSH key exchange, also for the remote unlock | Only the hybrids `mlkem768x25519-sha256` and `sntrup761x25519-sha512`. Two tests check that SSH refuses a classical key exchange. | Yes |
+| SSH key exchange, also for the remote unlock | Only the hybrids `mlkem768x25519-sha256` and `sntrup761x25519-sha512`, with its alias `sntrup761x25519-sha512@openssh.com`. Two tests check that SSH refuses a classical key exchange. | Yes |
 | SSH host keys and the operator’s key | Ed25519 | No |
 | WireGuard | The key exchange of WireGuard is classical. A preshared key for each peer protects recorded traffic. | Yes, through the preshared key |
 | Secrets in the repository | sops with post-quantum age keys from `age-keygen -pq` | Yes |
