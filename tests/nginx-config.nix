@@ -11,7 +11,7 @@ let
   inherit (pkgs) lib;
   inherit (apollo) config;
   configFile = config.environment.etc."nginx/nginx.conf".source;
-  groups = ''ssl_conf_command Groups "X25519MLKEM768:P-384:X25519:P-256";'';
+  groups = ''ssl_conf_command Groups "X25519MLKEM768:SecP256r1MLKEM768:SecP384r1MLKEM1024 / P-384:P-521 / X25519:P-256";'';
   keyTypes = lib.unique (lib.mapAttrsToList (_: cert: cert.keyType) config.security.acme.certs);
   update = "Update the Cryptography table in docs/security.md and tests/nginx-config.nix.";
 in
