@@ -20,8 +20,6 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The sites build with their own locked nixpkgs, so Apollo’s updates
-    # cannot break them.
     website.url = "github:mkoppmann/website";
     wtcvss.url = "github:mkoppmann/wtcvss";
   };
@@ -67,7 +65,7 @@
       checks =
         nixpkgs.lib.recursiveUpdate
           (forAllSystems (pkgs: {
-            # Every virtual host has address records, and they point to Apollo.
+            # Every virtual host has address records that point to Apollo.
             dns-hosts =
               let
                 inherit (self.nixosConfigurations.apollo) config;
@@ -103,7 +101,7 @@
               statix check --config ${self}/statix.toml ${self}
               touch $out
             '';
-            # Files, directories, and headings that Markdown links point to.
+            # Files, directories, and headings that are linked by Markdown.
             links = pkgs.runCommand "links" { nativeBuildInputs = [ pkgs.lychee ]; } ''
               # lychee sets up its HTTP client even when offline, which fails
               # without CA certificates.
@@ -183,7 +181,7 @@
             {
               aarch64-linux = linuxChecks nixpkgs.legacyPackages.aarch64-linux;
               # macOS runs the test driver and QEMU itself. The test machines
-              # stay aarch64-linux, and an aarch64-linux builder builds them.
+              # stay aarch64-linux and are build by an aarch64-linux builder.
               aarch64-darwin =
                 nixpkgs.lib.mapAttrs
                   (
@@ -194,8 +192,6 @@
                           { lib, ... }:
                           {
                             hostPkgs = lib.mkForce nixpkgs.legacyPackages.aarch64-darwin;
-                            # A macOS build can run without a sandbox, so QEMU
-                            # gives the test machines no way to the network.
                             defaults.virtualisation.restrictNetwork = true;
                           }
                         )

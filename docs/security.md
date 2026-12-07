@@ -2,62 +2,64 @@
 
 [Repository overview](../README.md) · [Design](design.md) · [Services](services.md) · [Secrets](secrets.md) · [Monitoring](monitoring.md)
 
-Apollo is a server on the public internet with one operator. While Apollo runs, the firewall opens three ports to the internet. Nginx listens on two of them. Nginx terminates HTTPS, serves the static sites itself, and passes the other requests to the applications. Those applications are Nginx’s backends. Several applications sign their users in through Authentik, the identity provider. WireGuard, a VPN, listens on the third port. A WireGuard peer reaches Apollo through an encrypted tunnel. SSH and the administration pages of Authentik and Pleroma accept connections only from this tunnel.
+Apollo is a personal server that hosts services for friends and family. Most services therefore need to be available in the internet.
 
-Any of these applications can have a flaw. If an attacker takes over one service, three layers limit the damage: kernel settings, a systemd sandbox for each service, and network restrictions. [tests/hardening.nix](../tests/hardening.nix) checks the measures for SSH, the firewall, the resolver, Nginx, and the kernel in a VM. [Development](development.md#tests) describes the other tests.
+Three ports are open to the internet: 80 and 443 for Nginx, 51820 for Wireguard. Nginx terminates HTTPS and acts as reverse proxy to the backend applications. Wireguard is used as VPN.
+
+Several applications use Authentik as identity provider for OpenID Connect (OIDC).
+
+Multiple defense-in-depth layers mitigate the risks of vulnerable applications: kernel settings, a systemd sandboxes, and network restrictions. These layers are tested automatically in [tests/hardening.nix](../tests/hardening.nix). The other tests are described in [Development](development.md#tests).
 
 ## Security by design
 
-The attack surface is every part of Apollo within reach of an attacker. Where several solutions work, Apollo prefers the solution that adds nothing to the attack surface or that removes a part of it. Each of the following choices leaves a risky part out, so that part needs no protection:
+Apollo’s design tries to avoid a large attack surface. Here are some examples:
 
-- The databases need no passwords. PostgreSQL has no network and listens only on a Unix socket. PostgreSQL accepts only peer authentication: the kernel reports the user of the connecting process. Each service user may open only the database with its own name. A password therefore gives no access, and no module stores one. A Unix socket is also faster than a TCP connection.
-- Every boot resets the root file system to an empty snapshot. Only the persistent paths survive the reset, so a file outside these paths is gone after a reboot. [Storage](storage.md#filesystems-and-boot) describes the reset.
-- The application settings are in Nix. Pleroma ignores the settings in its database, and Vaultwarden has no admin page. An administrator login therefore can’t change the configuration of these two applications. A blueprint defines Authentik’s applications. [Design](design.md#repository) lists every case.
-- Nginx serves the static sites and Element Web from the Nix store. The Nix store is read-only, and these sites need no application server.
-- Nginx keeps no access log. An access log would hold the address of every visitor.
-- Pleroma creates no previews of remote media. A preview needs image and video decoders for files from other servers. Clients load the proxied original instead, which is larger than a preview.
-- Pleroma starts no image decoder for an upload. An upload filter in Pleroma’s own code removes the GPS tags from most uploaded images and reads only the metadata of a file. [Services](services.md#http-routing-and-limits) lists the image types that keep their tags.
+- PostgreSQL uses peer authentication over Unix sockets. This lets the kernel handle the authentication, and services don’t need to manage separate database credentials. In addition, this allows disabling PostgreSQL’s network. A Unix socket is also faster than a TCP connection.
+- Every boot resets the root file system to an empty ZFS snapshot. Only the explicitly-defined paths survive. Everything else is gone after a reboot. This is described in [Storage](storage.md#filesystems-and-boot).
+- The application settings are in Nix, where possible. This makes it easy to disable Vaultwarden’s admin page, for example, and makes the setup more reproducible. [Design](design.md#repository) lists every case.
+- Nginx serves the static sites and Element Web directly from the Nix store, which is read-only.
+- Nginx keeps no access log as it would hold the address of every visitor.
+- Pleroma creates no previews of remote media. A preview needs image and video decoders for files from untrusted servers. These decoders had a lot of security vulnerabilities in the past.
 
 ## Access
 
 ### SSH
 
-SSH accepts connections only from the WireGuard tunnel. The firewall opens the SSH port only on the WireGuard interface, and the `AllowUsers` setting also refuses other addresses.
+SSH accepts connections only from the WireGuard tunnel. This is enforced by the firewall, and the `AllowUsers` setting also refuses other addresses.
 
-[SSH](../modules/system/ssh.nix) accepts one user, `mcp`, with keys declared in Nix. Public-key authentication is the only method, and a post-quantum hybrid is the only key exchange. All forwarding is disabled. SSH logs key fingerprints. Every login sends a mail. [Detection](#detection) explains the reason for this. The normal root password is locked.
+[SSH](../modules/system/ssh.nix) accepts only the `mcp` user, with keys declared in Nix. Public-key authentication is the only method, and a post-quantum hybrid is the only key exchange. Forwarding is disabled, SSH logs key fingerprints, and every login sends a mail alert. The reasoning is explained in [Detection](#detection).
 
-Each WireGuard peer has a preshared key in addition to its key pair. The preshared key protects the tunnel against future quantum computers.
+Preshared keys are used for WireGuard peers to protect against future quantum computers.
 
-One SSH server is public, and only during boot. ZFS encrypts the disk, so every boot needs the passphrase from the operator. The initrd asks for the passphrase. The initrd is the small system that starts the real one, and it has no WireGuard. The operator therefore connects to a separate SSH server on TCP `2222`. This server offers the same key exchange. A login with one of its keys only shows the passphrase prompt. The initrd has no firewall. [Operations](operations.md#remote-unlock) describes the unlock.
+A second SSH server is public during the server boot, as it is used to unlock the encrypted ZFS disk. No other service runs during that time frame. This SSH server uses the same cryptographic configuration as the main one and allows nothing other than showing the passphrase prompt.
+This is described in [Operations](operations.md#remote-unlock).
 
 ### Administration
 
-Authentik and Pleroma accept their administrators only from WireGuard addresses.
+Admin access to Authentik and Pleroma only works from WireGuard addresses.
 
-Authentik calls its administrators superusers. Authentik’s admin gate denies a superuser who signs in or recovers a password from outside the WireGuard network. Authentik ends a superuser’s session as soon as the IP address of the session changes. For emergencies, `sudo ak create_recovery_key 1 USERNAME` on Apollo creates a one-time login link.
+Authentik denies superusers who sign in or recover a password from outside the WireGuard network, and ends their session when its IP address changes. API tokens and app passwords bypass the login flow, so Nginx refuses requests to Authentik’s API that carry an `Authorization` header from outside. For emergencies, `sudo ak create_recovery_key 1 USERNAME` creates a one-time login link.
 
-API tokens and app passwords don’t pass the login flow. Nginx therefore refuses requests to Authentik’s API that carry an `Authorization` header from outside the WireGuard network.
+Nextcloud has no local administrator account. It uses Authentik’s superusers instead, so the same restrictions apply. If Authentik is down, `nextcloud-occ` can be used as a fallback over SSH.
 
-Nextcloud has no local administrator. Authentik’s superusers are Nextcloud’s administrators, so the admin gate covers them too. If Authentik is down, the operator uses `nextcloud-occ` on Apollo.
+Pleroma’s admin API, admin frontend, and dashboards are only served to WireGuard addresses: `/api/v1/pleroma/admin`, `/pleroma/admin`, `/pleroma/live_dashboard`, and `/pleroma/oban`.
 
-Pleroma serves its admin API, admin frontend, and dashboards only to WireGuard addresses. Their paths are `/api/v1/pleroma/admin`, `/pleroma/admin`, `/pleroma/live_dashboard`, and `/pleroma/oban`.
+Clients get a WireGuard address in one of two ways. For `idp.ncrypt.at`, Apollo’s resolver returns the tunnel address to WireGuard clients. This only works for hosts that are opened directly, as browsers ask before a public page loads resources from a private address. Pleroma’s pages embed resources, so it keeps its public address, and clients have to route all traffic through the tunnel to reach its admin paths. The client settings for both are listed in [WireGuard peers](operations.md#wireguard-peers).
 
-A client reaches these pages with a WireGuard address in one of two ways. For Authentik, Apollo’s resolver gives WireGuard clients the tunnel address of `idp.ncrypt.at`. Only navigation-only hosts, which a browser only opens directly, get a tunnel address in DNS. Browsers ask the user before a public page loads resources from a private address. Hosts whose pages embed resources, such as Pleroma’s, keep their public address. A client therefore has to route all its traffic through the tunnel to use Pleroma’s admin paths. [WireGuard peers](operations.md#wireguard-peers) lists the client settings for both ways.
-
-Synapse, Pleroma, and Vaultwarden have public registration disabled. In Vaultwarden, organization admins invite new users by email. Vaultwarden has no admin page. Pleroma ignores settings stored in its database, so its admin interface can’t change the configuration.
+Public registration is disabled in Synapse, Pleroma, and Vaultwarden. New Vaultwarden users are invited by organization admins.
 
 ### Client addresses
 
-An application behind Nginx sees only the connection from Nginx. The application learns the client’s address from the `X-Forwarded-For` header. A client can send this header too. The applications read the header in different ways, so Nginx prepares the header for each application:
+The applications behind Nginx learn the client’s address from the `X-Forwarded-For` header, which a client can send too. They read it in different ways, so Nginx prepares the header for each application:
 
-- Authentik and Synapse take the first entry. Nginx therefore replaces the header for them instead of appending to it.
-- Actual and MAS, the Matrix Authentication Service, skip the entries from trusted proxies and take the last remaining entry. They trust only loopback addresses, the addresses of the machine itself.
-- Nextcloud trusts loopback addresses as well: its push daemon forwards its clients’ addresses and reaches Nextcloud through Nginx on loopback.
+- Authentik and Synapse take the first entry, so Nginx replaces the header for them instead of appending to it.
+- Actual and MAS, the Matrix Authentication Service, skip the entries from trusted proxies and take the last remaining one. They only trust loopback addresses.
+- Nextcloud trusts loopback addresses as well, because its push daemon forwards its clients’ addresses and reaches Nextcloud through Nginx on loopback.
 - The photo proxy’s upstream gets the appended header, which is correct for the same kind of backend.
 
 ## Network
 
-The firewall is nftables. It allows this traffic:
+The nftables firewall allows this traffic:
 
 | Traffic | Allowed |
 | --- | --- |
@@ -67,56 +69,47 @@ The firewall is nftables. It allows this traffic:
 | Started by Nginx’s user | Only connections to its backends |
 | On loopback | New TCP connections only where a [rule](../modules/system/loopback.nix) allows the client’s user and the port, and for root |
 
-WireGuard peers therefore reach Apollo and the internet, but not each other.
+WireGuard peers therefore reach Apollo and the internet, but not each other. The firewall also uses strict reverse path filtering, so a packet with a tunnel address only arrives through the tunnel.
 
-The firewall drops a packet unless the route to its source address leaves through the interface of the packet. A packet with a tunnel address therefore arrives only through the tunnel.
+A service only reaches the WireGuard network if its systemd unit allows that. PostgreSQL and Redis have no network at all, and their clients use Unix sockets. The disabled and loopback-only interfaces of each application are listed in the [applications table](services.md#applications).
 
-A service reaches the WireGuard network only if its systemd unit allows that. PostgreSQL and Redis have no network at all, and their clients use Unix sockets. The [applications table](services.md#applications) lists the disabled interfaces and the loopback-only interfaces of each application.
-
-The name service cache is a daemon that would otherwise look host names up for every process. Here it answers no host lookups. Each process therefore resolves host names itself, within the limits of its unit and the firewall.
+The name service cache answers no host lookups, so each process resolves host names itself, within the limits of its unit and the firewall.
 
 ### Nginx’s own connections
 
-Nginx holds every TLS key and reads all traffic. Nginx only needs to open connections to its backends. Some exploits need more: the Nginx worker has to connect back to the attacker or fetch more code.
+Nginx holds every TLS key and reads all traffic, but only needs to open connections to its backends. Some exploits need the worker to connect back to the attacker or to fetch more code.
 
-A firewall rule therefore logs and rejects every other connection from Nginx’s user, to the internet and to the resolver on loopback. Such a connection has almost no innocent cause, so a check sends a mail about it. The rule reads the backends from the `proxyPass` addresses of the virtual hosts, so a new `proxyPass` address needs no rule.
+A firewall rule therefore logs and rejects every other connection from Nginx’s user, to the internet and to the resolver on loopback. Such a connection has almost no innocent cause, so a check sends a mail about it. The backends are read from the `proxyPass` addresses of the virtual hosts, so a new address needs no rule.
 
-The rule doesn’t stop an attacker from reading keys or traffic over the attacker’s own incoming connection.
+The rule doesn’t stop an attacker from reading keys or traffic over their own incoming connection.
 
 ### Backends behind Nginx
 
-Every local process can connect to a loopback port. A process that connects directly bypasses Nginx’s limits and can send forwarding headers of its choice.
+Every local process can connect to a loopback port. This bypasses Nginx’s limits and allows the process to send forwarding headers of its choice.
 
-A backend with Nginx as its only client therefore listens on a Unix socket instead. Only members of Pleroma’s group can open Pleroma’s socket, and Nginx is the only other member. Nextcloud’s PHP-FPM and push daemon use the sockets of their NixOS modules.
+Backends with Nginx as their only client therefore listen on a Unix socket instead. Pleroma’s socket can only be opened by members of its group, and Nginx is the only other member. Nextcloud’s PHP-FPM and push daemon use the sockets of their NixOS modules.
 
 The other backends keep a loopback port:
 
-- Synapse and MAS call each other and only speak HTTP over TCP for these calls, so each keeps a loopback port.
-- Nginx uses the same MAS port. A second listener would gain MAS nothing, because Nginx limits none of MAS’s paths.
-- Synapse’s port serves the client API. Synapse also has a socket for Nginx, like Pleroma’s, and believes forwarding headers only on that socket.
+- Synapse and MAS call each other and only speak HTTP over TCP for these calls. Nginx uses the same MAS port. It limits none of MAS’s paths, so a second listener would gain nothing.
+- Synapse serves the client API on its port. For Nginx, it also has a socket like Pleroma’s and only believes forwarding headers there.
 - Authentik’s server offers a Unix socket only in its temporary directory, next to its internal sockets and keys.
 
-A firewall rule therefore rejects every new TCP connection on loopback without an allowing rule. Each service module allows the connections of its service, by the client’s uid and the port: Nginx to its backends, Synapse to MAS, Pleroma to its Erlang ports. Every process may connect to the resolver and to Nginx. Root may connect to every port, so the operator can test a backend directly.
+The firewall therefore rejects every new TCP connection on loopback that no rule allows. Each service module allows its own connections by the client’s uid and the port: Nginx to its backends, Synapse to MAS, and Pleroma to its Erlang ports. In addition, every process is allowed to connect to the resolver and to Nginx. If a rule is missing, the service fails, and no port stays open by mistake.
 
-If a rule is missing, the service fails, and no port stays open by mistake. The whole-system test boots the complete configuration in a VM and fails when the firewall rejected a connection of a service. No test covers units started by timers, so a check sends a mail when the firewall rejected a connection on loopback.
+MAS runs as a dynamic user without a fixed uid, so its rule names systemd’s whole uid range for dynamic users. Actual and Authentik are dynamic users too and can therefore also connect to Synapse’s port, where forwarding headers aren’t believed.
 
-The rule for MAS also allows two other services. MAS runs as a dynamic user: systemd assigns the uid when the service starts, so MAS has no fixed uid. The rule therefore names systemd’s whole uid range for dynamic users. Actual and Authentik are dynamic users too, so they can also connect to Synapse’s port. Synapse believes no forwarding headers on that port.
-
-systemd can add a unit’s uid to a firewall set, and a rule with such a set would be exact. NixOS deletes the table and creates it again with every firewall reload, and the set is then empty. Encrypting the loopback traffic would add nothing: only root can read that traffic, and root can read the keys too.
+A firewall set that systemd fills with a unit’s uid would make this rule exact. But NixOS deletes the table and creates it again with every firewall reload, which empties the set. Encrypting the loopback traffic would add nothing, as only root can read it, and root can read the keys too.
 
 ## Sandboxes
 
-systemd starts every service and can remove privileges and access from it. Internet-facing services run with these limits:
+Internet-facing services run in systemd sandboxes with system call filters, minimal capabilities, and a read-only system. The kernel kills a process that makes a call outside its filter.
 
-- System call filters. The kernel kills a process that makes a call outside the filter.
-- Minimal capabilities. A capability is one part of root’s privileges, and each service holds as few as possible.
-- A read-only system.
-
-`MemoryDenyWriteExecute` breaks JIT compilers, so only services without a JIT compiler have this setting. The Erlang VM needs a JIT compiler. Small helper units and units that need root by design have no sandbox. [Development](development.md#sandboxing-services) describes how to write a sandbox.
+`MemoryDenyWriteExecute` breaks JIT compilers, which the Erlang VM needs, so only services without a JIT compiler have this setting. Small helper units and units that need root by design have no sandbox. How to write a sandbox is described in [Development](development.md#sandboxing-services).
 
 ## Kernel
 
-A hardening profile switches many settings on at once. The hardened profile of NixOS and locked kernel modules break ZFS, WireGuard, NAT, and PHP. The table in [Not used](#not-used) explains the reason for each rejected measure. Apollo sets single settings instead and disables unused kernel interfaces. The [kernel settings](../modules/system/kernel.nix):
+The hardened profile of NixOS and locked kernel modules break ZFS, WireGuard, NAT, and PHP. Apollo sets individual [kernel settings](../modules/system/kernel.nix) instead and disables unused kernel interfaces:
 
 - Hide kernel pointers and logs from unprivileged users.
 - Restrict ptrace, BPF, and writes through `/proc/PID/mem`.
@@ -126,86 +119,90 @@ A hardening profile switches many settings on at once. The hardened profile of N
 - Disable kexec, hibernation, io_uring, 32-bit system calls, and debugfs.
 - Disable the automatic loading of unused network protocols, the kernel’s crypto sockets (AF_ALG), and line disciplines.
 
+The reason for each rejected measure is explained in [Not used](#not-used).
+
 ## HTTP
 
-Nginx serves every host over HTTP/1.1 only. Nginx offers neither HTTP/2 nor HTTP/3, so clients reach one request parser. No service needs the newer protocols. HTTP/1.1 is slower: a browser opens several connections per host instead of one.
+Nginx serves every host over HTTP/1.1 only, so clients reach one request parser. This is slower, but no service needs HTTP/2 or HTTP/3.
 
-Nginx closes requests for unknown host names, including bare IP addresses, without a response. Nginx also rejects the TLS handshakes of such requests, so it reveals no certificate.
+Requests for unknown host names, including bare IP addresses, are closed without a response. Nginx also rejects their TLS handshakes, so it reveals no certificate.
 
-Every host sends HSTS, the header that tells a browser to use HTTPS only. On proxied hosts Nginx adds the header to all responses, including its own redirects and errors, and drops the backend’s copy. The [whole-system test](../tests/apollo.nix) counts the header on every host.
+Every host sends HSTS. On proxied hosts, Nginx adds it to all responses, including its own redirects and errors, and drops the backend’s copy. The [whole-system test](../tests/apollo.nix) counts the header on every host.
 
-Nginx rate-limits login form submissions per client, to 10 per minute with a burst of 20. A client is an IPv4 address or an IPv6 /64. The limit covers Authentik’s flow executor, Vaultwarden’s token endpoint, and Nextcloud’s `/login`. Nginx counts only POST requests and answers a request over the limit with 429. The applications also throttle logins themselves.
+Nginx rate-limits login form submissions to 10 per minute with a burst of 20, per IPv4 address or IPv6 /64. This covers POST requests to Authentik’s flow executor, Vaultwarden’s token endpoint, and Nextcloud’s `/login`, and a request over the limit is answered with 429. The applications also throttle logins themselves.
 
-Every host serves `/.well-known/security.txt` with the contact `security@ncrypt.at`. The [Nginx module](../modules/services/nginx.nix) adds the file to every virtual host of every module. The module sets the expiry date a year after the date of the nixpkgs revision, so automatic updates keep the date current.
+The [Nginx module](../modules/services/nginx.nix) adds `/.well-known/security.txt` with the contact `security@ncrypt.at` to every virtual host. Its expiry date is set a year after the date of the nixpkgs revision, so automatic updates keep it current.
 
 ### Content-Security-Policy
 
-A `Content-Security-Policy` tells the browser which resources a page may load. The author of the pages knows these resources. Nginx therefore sends a policy in three cases only:
+The author of a page knows which resources it may load. Nginx therefore only sends a `Content-Security-Policy` in these cases:
 
 - The hosts that serve no pages get a policy without scripts.
 - `wtcvss.mkoppmann.at`, the CVSS site, gets its own policy.
 - Element Web gets its framing rule.
 
-The proxied applications send their own policy. A second policy from Nginx could only narrow the application’s policy and would break with the application’s upgrades. The pages of `www.mkoppmann.at` carry their policy in the page, with the hashes of their scripts. A policy in the page can forbid everything except framing, so `X-Frame-Options` denies framing. Redirects and JSON responses get no policy, because they have nothing to protect.
+The proxied applications send their own policy. A second one from Nginx could only narrow it and would break with their upgrades. The pages of `www.mkoppmann.at` carry their policy in the page, with the hashes of their scripts. Such a policy can forbid everything except framing, which is therefore denied by `X-Frame-Options`. Redirects and JSON responses get no policy, because they have nothing to protect.
 
 ## Secrets
 
-The secrets are in this public repository, encrypted. sops encrypts them to two recipients, the admin key and Apollo’s host key. sops-nix decrypts them on Apollo. Both keys are post-quantum keys of age, the encryption tool behind sops here. Recipients derived from SSH host keys would be classical keys and would cap the security of all secrets.
+The secrets are in this public repository, encrypted. sops encrypts them to two post-quantum age recipients, the admin key and Apollo’s host key, and sops-nix decrypts them on Apollo. Recipients derived from SSH host keys would be classical keys and would cap the security of all secrets.
 
-The admin key exists only in KeePass, the operator’s password database, never as a file. If a secret already exists as plaintext on Apollo, the operator encrypts it there with the host key. The plaintext never leaves the server. Coding agents work on this repository and never see secret values.
+The admin key only exists in KeePass, never as a file. Coding agents work on this repository and never see secret values.
 
-Every user can read Nix-store files, so no Nix expression contains a secret value. A `path:` build copies untracked files into the store. [Operations](operations.md#deployment) therefore forbids such builds. Two checks catch mistakes: CI scans the Git history for secrets, and a flake check fails if a file in `secrets/` is not encrypted.
+Every user can read Nix-store files, so no Nix expression contains a secret value. A `path:` build copies untracked files into the store and is therefore forbidden in [Operations](operations.md#deployment). In addition, CI scans the Git history for secrets, and a flake check fails if a file in `secrets/` is not encrypted.
 
-INWX is the registrar and DNS host of the domains. Its credentials are encrypted to the admin key only, so CI and Apollo can’t change records. An attacker who can change the records can obtain certificates and receive mail for the domains. [Operations](operations.md#dns) describes DNSSEC and the CAA records.
+The credentials for INWX, the registrar and DNS host of the domains, are only encrypted to the admin key, so CI and Apollo can’t change records. An attacker who can change them can obtain certificates and receive mail for the domains. DNSSEC and the CAA records are described in [Operations](operations.md#dns).
 
 [Secrets](secrets.md) lists the keys and credentials and describes how to edit them.
 
 ## Updates and inputs
 
-Automatic updates install nixpkgs’ security fixes within hours. [Design](design.md#updates-and-deployment) describes these updates.
+Automatic updates install nixpkgs’ security fixes within hours, as described in [Design](design.md#updates-and-deployment).
 
-Apollo doesn’t update four inputs automatically: `authentik-nix`, `sops-nix`, `impermanence`, and `disko`. They provide NixOS modules, which run as root, from branches that nobody reviews for Apollo. The operator changes a pinned input only with a reviewed commit to the lock file. The cost: Apollo gets a fix from a pinned input only after the operator updated that input. A weekly check sends a mail with the newer commits of these inputs. A daily check sends a mail when authentik-nix offers a newer Authentik.
+Apollo doesn’t update `authentik-nix`, `sops-nix`, `impermanence`, and `disko` automatically. They provide NixOS modules, which run as root, from branches that nobody reviews for Apollo. The operator therefore only changes these pinned inputs with a reviewed commit to the lock file. The cost is that Apollo gets their fixes only after such an update. A weekly check sends a mail with their newer commits, and a daily one when authentik-nix offers a newer Authentik.
 
-A binary cache supplies prebuilt packages. Apollo needs a long time to build Authentik, so Nix may fetch Authentik from the nix-community cache, a third party. Nix asks cache.nixos.org first. The accepted risk is that the nix-community cache can supply any path missing from cache.nixos.org.
+Apollo needs a long time to build Authentik, so Nix is allowed to fetch it from the third-party nix-community cache. Nix asks cache.nixos.org first, so the accepted risk is that the nix-community cache can supply any path missing from it.
 
-No CI workflow writes to the repository. A scheduled workflow could commit the lock file after its tests, but it would need write access. An attacker in control of such a workflow could then change Apollo. The scheduled checks only read the repository.
+No CI workflow writes to the repository. A scheduled workflow with write access could commit the lock file after its tests, but an attacker in control of it could then change Apollo.
 
-A fix can need days to reach nixpkgs’ stable branch, and some vulnerabilities need a mitigation before a fix exists. A workflow therefore reports new vulnerabilities of the exposed components, and an agent-based scheduled task checks each report against Apollo’s configuration. [Monitoring](monitoring.md#new-vulnerabilities) describes this watch. The watch only sends alerts: the operator writes and deploys every mitigation. Two alternatives were rejected. A task that opens pull requests with mitigations would read text from attackers and write configuration that runs as root. A deploy from the operator’s phone would save a few hours, and the gap between an advisory and its fix lasts days. The workflow writes only issues in a private repository, with a token that has no other permission.
+A fix can need days to reach nixpkgs’ stable branch, and some vulnerabilities need a mitigation before a fix exists. A workflow therefore reports new vulnerabilities of the exposed components, and an agent-based scheduled task checks each report against Apollo’s configuration. This watch is described in [Monitoring](monitoring.md#new-vulnerabilities). It only sends alerts, and the operator writes and deploys every mitigation. The workflow only writes issues in a private repository, with a token that has no other permission.
 
-The user `deploy`, which has no login, owns Apollo’s checkout. Git commands in the checkout run as `deploy` through sudo, so a change to the checkout takes the sudo password. [Operations](operations.md#deployment) describes the commands.
+A task that opens pull requests with mitigations was rejected, because it would read text from attackers and write configuration that runs as root. So was a deploy from the operator’s phone, which would save a few hours, while the gap between an advisory and its fix lasts days.
+
+The user `deploy`, which has no login, owns Apollo’s checkout. Git commands there run as `deploy` through sudo, so a change takes the sudo password. The commands are described in [Operations](operations.md#deployment).
 
 ## Detection
 
-A failure mail reports a broken service. It doesn’t report an intruder. Three events are rare on Apollo, so each one sends a mail:
+A failure mail reports a broken service, but not an intruder. These events are rare on Apollo, so each one sends a mail:
 
 - An SSH login.
 - A superuser login in Authentik.
 - A change to Authentik’s accounts or configuration.
 
-PAM, the system’s login framework, sends the mail about an SSH login before the session opens. A check of the journal, like the checks for rejected connections, would send the mail minutes later. Root could stop the check in that time. Such a check would also leave a failed unit after every login of the operator.
+PAM sends the mail about an SSH login before the session opens. A check of the journal, like the checks for rejected connections, would send it minutes later, and root could stop the check in that time. Such a check would also leave a failed unit after every login of the operator.
 
-Authentik reports every change made by a request, not a list of object types. The admin gate depends on groups, flows, and policies as much as on applications, providers, and tokens. A list would miss the next new type. The cost is a mail when a user changes a password or adds a device. One change sends no mail: a change to an existing device for the second factor. Every login with a code makes such a change.
+Authentik reports every change made by a request, not a list of object types. The admin gate depends on groups, flows, and policies as much as on applications, providers, and tokens, and a list would miss the next new type. The cost is a mail when a user changes a password or adds a device. Only a change to an existing device for the second factor sends no mail, because every login with a code makes such a change.
 
-A blueprint is a file that declares objects for Authentik. The alerts have a blueprint of their own, so the Authentik test loads the alerts without the applications and their secrets.
+The alerts have a blueprint of their own, so the Authentik test loads them without the applications and their secrets.
 
-[Monitoring](monitoring.md#logins-and-changes) lists the events and the mails. The table in [monitoring](monitoring.md) also has the checks for connections rejected by the firewall.
+The events and the mails are listed in [Monitoring](monitoring.md#logins-and-changes). The table in [monitoring](monitoring.md) also has the checks for connections rejected by the firewall.
 
 ## Data at rest
 
-ZFS encrypts the pool, which holds everything except the boot partition. The encryption protects disks at rest. It doesn’t protect against a provider with access to the running machine.
+ZFS encrypts the pool, which holds everything except the boot partition. This protects disks at rest, but not against a provider with access to the running machine.
 
-- The pool’s passphrase is not in the repository. The operator enters the passphrase at every boot. [Operations](operations.md#remote-unlock) describes the unlock.
-- The initrd’s SSH host key may reside on the ESP, the unencrypted boot partition. [Secrets](secrets.md#identity-and-shared-keys) describes this key.
-- Borg, the backup program, encrypts the backup repository. The repository is off-site on the Storage Box, and Apollo can’t delete the Storage Box’s snapshots. [Backups](backups.md#repository) lists the settings of the repository.
-- Requests from outside can fill two datasets. Quotas keep those datasets away from the applications’ data. [Storage](storage.md#filesystems-and-boot) lists the quotas.
+- The pool’s passphrase is not in the repository, and the operator enters it at every boot. [Operations](operations.md#remote-unlock) describes the unlock.
+- The initrd’s SSH host key may reside on the unencrypted ESP. [Secrets](secrets.md#identity-and-shared-keys) describes this key.
+- Borg encrypts the backup repository. It is off-site on the Storage Box, whose snapshots Apollo can’t delete. [Backups](backups.md#repository) lists the settings of the repository.
+- Requests from outside can fill two datasets, so quotas keep them away from the applications’ data. [Storage](storage.md#filesystems-and-boot) lists the quotas.
 
 ## Cryptography
 
-A future quantum computer could break today’s public-key cryptography. An attacker can record encrypted traffic now and decrypt it with such a computer later. Apollo therefore protects SSH, WireGuard, and the secrets in the repository against such a computer. SSH uses a hybrid key exchange. A hybrid combines a post-quantum algorithm with a classical algorithm and stays secure while one of the two holds. HTTPS uses a hybrid only with a client that supports it.
+A future quantum computer could break today’s public-key cryptography, so an attacker can record encrypted traffic now and decrypt it later. Apollo therefore protects SSH, WireGuard, and the secrets in the repository against this. SSH uses a hybrid key exchange, which stays secure while either its post-quantum or its classical algorithm holds. HTTPS only uses a hybrid with a client that supports it.
 
-The signatures and certificates are still classical. A signature has to hold only at the time of the connection. A future quantum computer therefore can’t forge a signature for a connection of today. Symmetric encryption with 256-bit keys needs no replacement.
+The signatures and certificates are still classical. A signature only has to hold at the time of the connection, so a future quantum computer can’t forge one for a connection of today. Symmetric encryption with 256-bit keys needs no replacement.
 
-In this table, “Symmetric” marks a use without public-key cryptography. “Not configured” marks a use with the defaults of the software.
+In this table, “Symmetric” marks a use without public-key cryptography, and “Not configured” a use with the defaults of the software.
 
 | Use | Cryptography | Post-quantum |
 | --- | --- | --- |

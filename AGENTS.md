@@ -49,27 +49,22 @@ The repository is the complete configuration of Apollo, a single NixOS server, a
 
 ## Writing
 
-These rules cover the docs, comments, issues, pull requests, and commit messages. They follow the sentence rules of Simplified Technical English and leave its word list out.
+These rules cover the docs, comments, issues, pull requests, and commit messages.
 
-- Start with the fact. Leave out sentences that announce, repeat, or praise, such as “this change aims to” or a closing summary.
-- Write one idea per sentence. Use at most 25 words, or 20 in an instruction. Split a longer sentence instead of joining its parts with a semicolon or a dash.
-- Use the active voice and name the actor: “Nginx serves the files”, not “the files are served”.
-- Put a condition before its command: “If the check fails, read the log.”
-- Use the verb instead of its noun: “check the log”, not “perform a check of the log”.
-- Use one plain verb instead of a phrasal verb: “start”, not “spin up”.
-- Give a verb its actor and its object: “a check sends a mail”, not “a check mails”.
-- Name a thing directly, not with a clause that ends on a verb: “the firewall rules”, not “the rules it applies”.
-- Write the concrete thing or action: “update the Network section”, not “keep the document current”.
-- Give each thing one name and keep that name. A second name reads as a second thing.
+- Write for a reader who knows Linux, networking, and server hosting. Don’t explain terms such as reverse proxy, initrd, VPN, or OIDC.
+- Leave out what this reader expects anyway. A few points that matter are better than a complete list. Details belong in the code or in the linked document.
+- Start with the purpose or the reason, then give the specifics. Name ports, paths, and settings instead of counting them: “80 and 443 for Nginx”, not “two ports”.
+- Join related facts into one sentence. Refer back with “this” or “it” instead of repeating the name. Avoid a row of short sentences that all start with the same subject.
+- Use the passive voice where the actor doesn’t matter: “These layers are tested in tests/hardening.nix.”
+- Give the reason for a decision in one clause. Describe the mechanism step by step only where the mechanism is the topic.
+- Don’t announce a fact before you state it, and don’t repeat or summarize it afterward.
 - Delete words that claim quality or importance, such as “robust”, “seamless”, “simply”, or “crucial”. Give the reason instead.
-- Keep a hedge that states real doubt, such as “may” in a diagnosis, and use it once. Never turn doubt into a fact, and never add a fact that the source doesn’t state.
+- Shorter, focused texts are in general preferable. Longer texts often just annoy humans and confuse LLMs. Also, that information can get outdated and might get overlooked during updates.
+- Keep a hedge that states real doubt, and use it once. Never turn doubt into a fact, and never add a fact that the source doesn’t state.
 - Use a list for three or more parallel items or steps, and prose for everything else. Don’t use bold for emphasis, and don’t use emoji.
-- Write like a person who knows the system and explains it to a colleague. Leave out the habits of generated text: groups of three for rhythm, “not only X, but Y”, and a motto at the end of a paragraph. Also leave out a heading on a short text and filler such as “note that”.
-- Put a reference to another section in its own sentence: “Every login sends a mail. Detection explains the reason for this.”
-- Use American English: “organization”, not “organisation”.
-- Put a comma before the last item of a list: “dumps, snapshots, and logs”.
+- Use American English and a comma before the last item of a list.
 - Leave code, commands, paths, identifiers, and quoted output unchanged.
-- Use the typographic apostrophe ’ in prose, comments, and commit messages. Code and commands stay ASCII.
+- Use the typographic apostrophe ’ in prose, commit messages, and in comments and strings inside code files. Use the ASCII apostrophe ' where the syntax requires it.
 
 ## Commands for the operator
 
