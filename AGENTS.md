@@ -2,7 +2,14 @@
 
 These rules are for coding agents that work on this repository. They apply to human contributors as well.
 
-The repository is the complete configuration of Apollo, a single NixOS server, and a public showcase. The [README](README.md) explains the layout. [Design](docs/design.md) records goals, decisions, and rejected alternatives. [Security](docs/security.md) records the security measures and their reasons. [Development](docs/development.md) describes validation and testing. [GitHub issues](https://github.com/mkoppmann/nixos-configuration/issues) track open work. The repository holds everything needed to continue the work. Don’t rely on earlier chat sessions.
+The repository is the complete configuration of Apollo, a single NixOS server, and a public showcase. It holds everything needed to continue the work:
+
+- [README](README.md): the layout.
+- [Design](docs/design.md): goals, decisions, and rejected alternatives.
+- [Security](docs/security.md): the security measures and their reasons.
+- [Development](docs/development.md): validation and testing.
+
+Open work is tracked in the [GitHub issues](https://github.com/mkoppmann/nixos-configuration/issues). Don’t rely on earlier chat sessions.
 
 ## Hard rules
 
@@ -21,7 +28,7 @@ The repository is the complete configuration of Apollo, a single NixOS server, a
 
 ## Changes
 
-- Work on a branch with a short, natural kebab-case name. The operator may have `main` checked out.
+- Work on a branch with a short, natural kebab-case name. The operator can have `main` checked out.
 - Each service module owns everything of its service. Host concerns go in `modules/system/`, and services go in `modules/services/`. `configuration.nix` holds the single, explicit import list.
 - Validate with `nix fmt` and `nix flake check --no-build --all-systems`. Nix ignores files that Git doesn’t track: `git add` new files first.
 - Prove that a refactor leaves the system unchanged: [compare derivations](docs/development.md#comparing-system-builds).
