@@ -16,9 +16,9 @@ let
 in
 {
   # The deployment checkout belongs to a user without login, so Git never runs
-  # as root, and changing what root builds still takes sudo. Root only reads
-  # the checkout through Nix, whose libgit2 rejects repositories owned by
-  # another user unless they are marked safe.
+  # as root, and a change of the checkout still takes sudo. Root only reads the
+  # checkout through Nix, whose libgit2 rejects repositories owned by another
+  # user unless they are marked safe.
   users.users.deploy = {
     isSystemUser = true;
     group = "deploy";
@@ -77,9 +77,9 @@ in
     '';
   };
 
-  # The pinned inputs get no updates by themselves. Once a week this unit
-  # fails, and so mails, when their branches have commits that the lock file
-  # lacks, and lists the newest of them.
+  # The pinned inputs get no updates by themselves. Once a week, this unit fails
+  # while their branches have commits that the lock file lacks, and its mail
+  # lists the newest commits.
   systemd.services.pinned-inputs-check = {
     description = "Fail when pinned flake inputs are behind their branches";
     startAt = "Mon 07:00 Europe/Vienna";

@@ -244,7 +244,7 @@ pkgs.testers.runNixOSTest {
         # The one login above. The refused ones sent nothing.
         assert server.succeed("grep -c ^Subject: /run/mails").strip() == "1"
         server.succeed(f"grep -Fx '{subject}' /run/mails")
-        # The session’s own command already finds the mail about it.
+        # The session’s own command already finds the mail about this session.
         mails = client.succeed("${ssh} -i /root/declared mcp@${wireguard.address} grep -c ^Subject: /run/mails")
         assert mails.strip() == "2", mails
 

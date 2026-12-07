@@ -77,9 +77,9 @@ in
 
   services.nginx = {
     # The page views of www.mkoppmann.at, with nothing that identifies a
-    # visitor: the hour, the status, whether the client calls itself a
-    # program, the referring site, and the page. No address and no user agent.
-    # Nginx wants a log format defined before the hosts that use it.
+    # visitor: the hour, the status, whether the client calls itself a program,
+    # the referring site, and the page. No address and no user agent. The log
+    # format must be defined before the hosts that use it.
     commonHttpConfig = ''
       map $time_iso8601 $visit_hour {
         "~^(?<hour>[^:]+)" $hour;

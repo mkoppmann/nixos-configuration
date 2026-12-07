@@ -181,7 +181,7 @@
             {
               aarch64-linux = linuxChecks nixpkgs.legacyPackages.aarch64-linux;
               # macOS runs the test driver and QEMU itself. The test machines
-              # stay aarch64-linux and are build by an aarch64-linux builder.
+              # stay aarch64-linux and are built by an aarch64-linux builder.
               aarch64-darwin =
                 nixpkgs.lib.mapAttrs
                   (

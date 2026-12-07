@@ -19,7 +19,7 @@ x-check: &check
   alerts:
     - type: email
 
-# Hosts that only redirect: the check wants the redirect itself, not its
+# Hosts that only redirect: the check expects the redirect itself, not its
 # target, which has a check of its own.
 x-redirect: &redirect
   <<: *check

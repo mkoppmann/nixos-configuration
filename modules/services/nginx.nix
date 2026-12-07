@@ -7,9 +7,9 @@
 let
   host = import ../../host.nix;
 
-  # RFC 9116 wants an expiry date within a year. It is a year after the date
-  # of the nixpkgs revision, which is part of the system’s version, so every
-  # automatic update moves it on.
+  # RFC 9116 recommends an expiry date within a year. The date is set a year
+  # after the date of the nixpkgs revision in the system’s version, so every
+  # automatic update postpones the expiry.
   expires =
     let
       date = builtins.match ".*\\.([0-9]{4})([0-9]{2})([0-9]{2})\\..*" config.system.nixos.version;
@@ -31,8 +31,8 @@ let
 
   uid = toString config.users.users.${config.services.nginx.user}.uid;
 
-  # The backends that a location names by address and port, as pairs. Unix
-  # sockets and named upstreams don’t match.
+  # The backends that a location names by address and port, without Unix
+  # sockets and named upstreams.
   backends =
     let
       locations = lib.concatMap (virtualHost: lib.attrValues virtualHost.locations) (
@@ -65,7 +65,7 @@ let
   '';
 in
 {
-  # These settings apply to every virtual host, whichever module declares it.
+  # These settings apply to the virtual hosts of all modules.
   options.services.nginx.virtualHosts = lib.mkOption {
     type = lib.types.attrsOf (
       lib.types.submodule (
@@ -73,7 +73,7 @@ in
         {
           config = {
             # No service needs HTTP/2 or HTTP/3, so clients reach only the
-            # HTTP/1.1 parser. Nginx serves HTTP/3 only on a QUIC listener.
+            # HTTP/1.1 parser.
             http2 = false;
             quic = false;
 
@@ -97,10 +97,9 @@ in
       defaults.email = "acme@ncrypt.at";
     };
 
-    # Nginx holds every TLS key and reads all traffic, and needs no connection
-    # of its own except to its backends. Everything else that its user starts
-    # is logged and rejected, on loopback too, where the resolver listens.
-    # Packets of the connections that clients opened pass.
+    # Nginx holds every TLS key and reads all traffic, but only needs to open
+    # connections to its backends. Every other connection that its user starts
+    # is logged and rejected, also on loopback, where the resolver listens.
     networking.nftables.tables.nginx-egress = {
       family = "inet";
       content = ''
@@ -121,11 +120,11 @@ in
 
     systemd.services = {
       nginx.serviceConfig = {
-        # WireGuard clients reach the websites through the tunnel, and
-        # photos.nix proxies to the photo server in it.
+        # Through the tunnel, WireGuard clients reach the websites and
+        # photos.nix proxies to the photo server.
         IPAddressAllow = host.wireguard.network;
-        # Nginx needs no memory that is writable and executable at once: no
-        # module needs it, and PCRE’s JIT is off unless `pcre_jit` is set.
+        # No Nginx module needs memory that is writable and executable at once,
+        # and PCRE’s JIT is off unless `pcre_jit` is set.
         MemoryDenyWriteExecute = lib.mkForce true;
       };
 
@@ -135,8 +134,8 @@ in
         description = "Fail when the firewall rejected a connection that Nginx started";
       };
     }
-    # A failed order fails its unit, and the failure sends a mail. The daily
-    # timer starts the next order. With a restart, the unit would never fail.
+    # With a restart, the unit of a failed order would never fail, and no mail
+    # would be sent. The daily timer starts the next order anyway.
     // lib.mapAttrs' (
       cert: _:
       lib.nameValuePair "acme-order-renew-${cert}" {
@@ -144,8 +143,8 @@ in
       }
     ) config.security.acme.certs;
 
-    # Services call each other by their public names, which route over
-    # loopback.
+    # Services call each other by their public names, and these requests reach
+    # Nginx over loopback.
     networking.nftables.tables.loopback.content = ''
       chain clients {
         tcp dport { 80, 443 } accept
@@ -183,7 +182,6 @@ in
         limit_req_status 429;
       '';
 
-      # Requests for unknown host names get no response and no certificate.
       virtualHosts."_" = {
         default = true;
         rejectSSL = true;

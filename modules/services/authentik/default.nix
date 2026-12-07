@@ -84,7 +84,7 @@ in
           "127.0.0.1:9300"
           "[::1]:9300"
         ];
-        # Only Nginx on this host may set forwarding headers.
+        # Only Nginx on this host is allowed to set forwarding headers.
         trusted_proxy_cidrs = [
           "127.0.0.0/8"
           "::1/128"
@@ -104,8 +104,8 @@ in
   services.authentik-radius.enable = false;
 
   # The automatic upgrades leave authentik-nix at its pinned revision. This
-  # unit fails, and so mails, while authentik-nix offers another Authentik
-  # release than the pinned one.
+  # unit fails, and so sends a mail, while authentik-nix offers another
+  # Authentik release than the pinned release.
   systemd.services.authentik-update-check = {
     description = "Fail when authentik-nix offers a newer Authentik";
     startAt = "daily";

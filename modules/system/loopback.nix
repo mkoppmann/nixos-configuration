@@ -1,9 +1,9 @@
 { ... }:
 {
   # Every local process reaches a port on loopback, past Nginx’s limits. A new
-  # TCP connection there therefore needs a rule. Each module adds the
-  # connections of its service to the chain `clients`. Root passes, so the
-  # operator can diagnose a backend directly.
+  # TCP connection there needs a rule, and each module adds the connections of
+  # its service to the chain `clients`. Root passes, so the operator can
+  # diagnose a backend directly.
   networking.nftables.tables.loopback = {
     family = "inet";
     content = ''
