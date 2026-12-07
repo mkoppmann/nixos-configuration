@@ -83,9 +83,9 @@ nix shell nixpkgs#nix-diff -c nix-diff --skip-already-compared "$before" "$after
 
 The [VM tests](../tests/) boot the real modules and check their behavior, instead of comparing the configuration with itself. Apollo’s tests can’t extend nixpkgs’ own tests, because the test scripts of nixpkgs don’t merge. They build minimal nodes around Apollo’s modules instead. For that reason, the Authentik sandbox and the Nextcloud sandbox each have their own file, which a test imports without the rest of the service. The Authentik test also loads the alerts blueprint, and the Pleroma test imports the whole module. [tests/sops.nix](../tests/sops.nix) provides a test key and encrypted values for secrets.
 
-[tests/apollo.nix](../tests/apollo.nix), the whole-system test, boots the complete configuration instead: every module of [configuration.nix](../configuration.nix) on a fresh disk. The test fails in four cases:
+[tests/apollo.nix](../tests/apollo.nix), the whole-system test, boots the complete configuration instead: every module of [configuration.nix](../configuration.nix) on a fresh disk. The test fails, for example, in these cases:
 
-- An activation step or a unit fails during boot.
+- An activation step or a unit fails.
 - A request to a virtual host gets no answer through Nginx.
 - A response has no HSTS header, or more than one.
 - The firewall rejected a connection of a service on loopback, or a connection from Nginx’s user.
@@ -97,7 +97,7 @@ This test catches errors that the build and the tests of single services miss, s
 - A certificate authority built for the test signs the certificates, and the machine trusts this authority. The test runs no ACME order.
 - The host names resolve to the machine itself, which has no other network, so Nginx answers requests for the photo server’s host with 502 or 504.
 - No timer fires during the test.
-- No module creates the following things on Apollo, so the test creates them: the machine ID, the secret files of Matrix Authentication Service, and Synapse’s copy of their shared secret.
+- No module creates the machine ID on Apollo, so the test creates it.
 
 The state is new on every run. The test shows that the services start on an empty `/persist`, and not that they still start with Apollo’s data.
 
