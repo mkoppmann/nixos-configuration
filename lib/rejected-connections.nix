@@ -1,5 +1,5 @@
-# A unit that fails, and so mails, when the kernel log has a new line of the
-# firewall with this prefix. The cursor file marks the last line that a run
+# A unit that fails, and so sends a mail, when the kernel log has a new line of
+# the firewall with this prefix. The cursor file marks the last line that a run
 # read. It lives in /run, so the first run after a boot reads the kernel log
 # from its start.
 { prefix, description }:

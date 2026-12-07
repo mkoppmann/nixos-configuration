@@ -30,7 +30,8 @@ in
           enable = true;
           port = 2222;
           hostKeys = [ "/persist/credentials/initrd_host_ed25519_key" ];
-          # The keys only answer the passphrase prompt: no shell, no forwarding.
+          # The keys only open the passphrase prompt and get no shell and no
+          # forwarding.
           authorizedKeys = map (
             key: ''command="systemd-tty-ask-password-agent --watch",restrict,pty ${key}''
           ) config.users.users.mcp.openssh.authorizedKeys.keys;

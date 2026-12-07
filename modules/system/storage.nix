@@ -61,7 +61,8 @@ in
         mountpoint = "none";
         encryption = "aes-256-gcm";
         keyformat = "passphrase";
-        # The installer reads the passphrase from this file. Booting asks for it.
+        # The installer reads the passphrase from this file. At boot, the
+        # operator enters it.
         keylocation = "file:///tmp/secret.key";
       };
       postCreateHook = "zfs set keylocation=prompt rpool";
@@ -131,7 +132,7 @@ in
       serviceConfig.Type = "oneshot";
       path = [ pkgs.zfs ];
       # Apollo still boots when the rollback fails. /run survives into the
-      # booted system, where the unit below reports it.
+      # booted system, where the unit below reports the failure.
       script = ''
         zfs rollback -r "rpool/local/root@blank" || : > /run/zfs-rollback-failed
       '';

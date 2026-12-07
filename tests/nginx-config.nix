@@ -35,8 +35,8 @@ pkgs.runCommand "nginx-config"
       -keyout key.pem -out cert.pem
     mkdir run log cache
 
-    # The certificates and state directories only exist on Apollo, and the
-    # build user may bind neither low ports nor, in every sandbox, IPv6.
+    # The certificates and state directories only exist on Apollo, and the build
+    # user can bind neither low ports nor, in every sandbox, IPv6.
     sed -E \
       -e "s#/var/lib/acme/[^/]+/(fullchain|chain)\.pem#$PWD/cert.pem#g" \
       -e "s#/var/lib/acme/[^/]+/key\.pem#$PWD/key.pem#g" \

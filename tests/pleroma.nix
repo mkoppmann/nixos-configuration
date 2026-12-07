@@ -4,8 +4,8 @@ let
   instance = "curl -fs --unix-socket /run/pleroma/http.sock http://localhost/api/v1/instance";
   withCookie = "runuser -u pleroma -- sh -c 'export RELEASE_COOKIE=$(cat ~/.cookie); exec \\\"$@\\\"' sh";
 
-  # Two remote activities whose object doesn’t exist, and a local one. The
-  # prune deletes only the remote ones.
+  # Two remote activities whose object doesn’t exist, and a local one. The prune
+  # deletes only the remote activities.
   orphans = pkgs.writeText "orphans.sql" ''
     insert into activities (id, data, local, actor, recipients, inserted_at, updated_at) values
       (gen_random_uuid(), '{"id": "https://remote.example/activities/1", "type": "Create", "actor": "https://remote.example/users/a", "to": ["https://www.w3.org/ns/activitystreams#Public"], "object": "https://remote.example/notes/1"}', false, 'https://remote.example/users/a', '{https://www.w3.org/ns/activitystreams#Public}', now(), now()),

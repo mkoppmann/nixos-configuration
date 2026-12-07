@@ -72,7 +72,7 @@ in
     allowedTCPPorts = [ 53 ];
   };
 
-  # Every local process may resolve names, also over TCP.
+  # Every local process is allowed to resolve names, also over TCP.
   networking.nftables.tables.loopback.content = ''
     chain clients {
       tcp dport 53 accept

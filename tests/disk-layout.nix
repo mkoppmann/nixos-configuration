@@ -19,7 +19,7 @@ inputs.disko.lib.testLib.makeDiskoTest {
   name = "apollo";
   inherit (system) extendModules;
   disko-config = builtins.removeAttrs system.config [ "_module" ];
-  # Once exported, the pool asks for its passphrase.
+  # An exported pool needs its passphrase again.
   postUnmountPreMount = ''
     machine.succeed(
         "zpool import -N -R /mnt rpool",

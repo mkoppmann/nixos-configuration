@@ -8,8 +8,8 @@ var apollo = require("./hosts.json");
 // Hosts that have address records instead of an alias of their zone.
 var noAlias = ["matrix.ncrypt.at"];
 
-// Only Apollo’s ACME account may get certificates, and only by answering
-// over HTTP.
+// Only Apollo’s ACME account is allowed to get certificates, and only by
+// answering over HTTP.
 function letsencrypt(ttl) {
   return CAA(
     "@",
