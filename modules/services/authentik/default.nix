@@ -107,7 +107,7 @@ in
   # unit fails, and so sends a mail, while authentik-nix offers another
   # Authentik release than the pinned release.
   systemd.services.authentik-update-check = {
-    description = "Fail when authentik-nix offers a newer Authentik";
+    description = "Fail when authentik-nix offers a different Authentik release";
     startAt = "daily";
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];

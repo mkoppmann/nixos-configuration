@@ -76,7 +76,7 @@ in
   # A switch replaces neither the running kernel and its modules nor the
   # initrd and the boot parameters. They wait for a reboot.
   systemd.services.pending-reboot-check = {
-    description = "Fail when the booted kernel, initrd, or boot parameters are outdated";
+    description = "Fail when the booted kernel, kernel modules, initrd, or boot parameters are outdated";
     startAt = "Mon 07:00 Europe/Vienna";
     script = ''
       pending=0
