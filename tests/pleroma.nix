@@ -1,7 +1,7 @@
 { pkgs, inputs }:
 let
-  # Runs a command as pleroma with the node’s cookie, like the units do.
   instance = "curl -fs --unix-socket /run/pleroma/http.sock http://localhost/api/v1/instance";
+  # Runs a command as pleroma with the node’s cookie, like the units do.
   withCookie = "runuser -u pleroma -- sh -c 'export RELEASE_COOKIE=$(cat ~/.cookie); exec \\\"$@\\\"' sh";
 
   # Two remote activities whose object doesn’t exist, and a local one. The prune

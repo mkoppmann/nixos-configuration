@@ -2,11 +2,12 @@
 let
   checkout = "/etc/nixos";
 
-  # Only inputs that can’t change how Apollo is configured: nixpkgs’ release
-  # branch and the websites, which are packages built in the sandbox. The
-  # other inputs provide NixOS modules, which run as root. They stay at the
-  # revisions of Git’s lock file until a reviewed commit changes them. CI
-  # reads the same list for its scheduled runs.
+  # Only nixpkgs’ release branch, which advances after its packages passed
+  # their builds and tests, and the websites, which are packages built in the
+  # sandbox. The other inputs provide NixOS modules, which run as root, from
+  # branches that nobody reviews for Apollo. They stay at the revisions of
+  # Git’s lock file until a reviewed commit changes them. CI reads the same
+  # list for its scheduled runs.
   updatedInputs = lib.importJSON ./updated-inputs.json;
 
   lock = lib.importJSON ../../flake.lock;
