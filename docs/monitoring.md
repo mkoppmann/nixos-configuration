@@ -101,7 +101,7 @@ The issues are the script’s only state. A skipped run loses nothing, because e
 
 The script sends a ping to healthchecks.io after each run, and a failure if a source is unreadable or an issue has no verdict after three hours. The task sends its own ping once a day, and healthchecks.io sends an alert when the workflow or the task stops.
 
-The workflow log holds counts only. The verdicts stay in the private repository, because a verdict can describe a weakness before its fix.
+The workflow log holds counts, issue numbers, and the names of sources. The verdicts stay in the private repository, because a verdict can describe a weakness before its fix.
 
 The flake check `advisory-watch` validates the list and fails while the hosts of the components differ from [dns/hosts.json](../dns/hosts.json), so a new virtual host needs a component. No check reports a new service without a virtual host, or a new library that reads data from the internet.
 

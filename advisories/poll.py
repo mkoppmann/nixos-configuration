@@ -15,7 +15,8 @@ issue lists yet. Each run therefore looks further back than the interval of
 the schedule, and a skipped run loses nothing.
 
 An issue holds references and component names only, never text from an
-advisory. The log holds counts only.
+advisory. The log holds counts, issue numbers, and the names of sources, with
+the kind of error for an unreadable source.
 
 A component of tier "hourly" is reported by every run, and one of tier "daily"
 by the daily run. An exploited vulnerability is reported by every run.
@@ -73,6 +74,11 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 
 class Unreadable(Exception):
     pass
+
+
+def reason(error):
+    """The message of another error than Unreadable can quote a source."""
+    return str(error) if isinstance(error, Unreadable) else type(error).__name__
 
 
 def request(url, *, token=None, data=None, method=None, headers=None, timeout=60, tries=3):
@@ -351,7 +357,7 @@ def github_matches(rules, token, stats, warnings):
                             continue
                         matches.append(("advisory", f"{repo}@{advisory['ghsa_id']}", name))
             except (Unreadable, ValueError, KeyError, TypeError) as error:
-                warnings.append(f"{repo}: unreadable ({error})")
+                warnings.append(f"{repo}: unreadable ({reason(error)})")
     return matches
 
 
@@ -486,7 +492,7 @@ def main():
             issues = read_issues(repo, triage_token)
         except (Unreadable, ValueError) as error:
             # Without the earlier matches, every match would look new.
-            return finish([f"issues of the triage repository: unreadable ({error})"], ping_url)
+            return finish([f"issues of the triage repository: unreadable ({reason(error)})"], ping_url)
         known, relevant = known_matches(issues)
         if stalled := stalled_issues(issues):
             warnings.append("no triage after 3 hours: " + ", ".join(f"#{number}" for number in stalled))
@@ -499,13 +505,13 @@ def main():
     try:
         matches += cve_matches(rules, now - (CVE_LOOKBACK_DAILY if args.daily else CVE_LOOKBACK), stats)
     except (Unreadable, ValueError, KeyError) as error:
-        warnings.append(f"CVE List: unreadable ({error})")
+        warnings.append(f"CVE List: unreadable ({reason(error)})")
     for _, ref, component in matches:
         relevant.setdefault(ref, []).append(component)
     try:
         matches += kev_matches(rules, relevant, stats)
     except (Unreadable, ValueError, KeyError) as error:
-        warnings.append(f"KEV: unreadable ({error})")
+        warnings.append(f"KEV: unreadable ({reason(error)})")
     matches += github_matches(rules, github_token, stats, warnings)
     matches += feed_matches(rules, stats, warnings)
 
@@ -529,7 +535,7 @@ def main():
         try:
             stats["issue"] = open_issue(repo, triage_token, f"{TITLE}: {len(new)} ({stamp})", lines)
         except (Unreadable, ValueError, KeyError) as error:
-            warnings.append(f"issue for {len(new)} matches: not created ({error})")
+            warnings.append(f"issue for {len(new)} matches: not created ({reason(error)})")
     print(" ".join(f"{key}={value}" for key, value in stats.items()))
     return finish(warnings, ping_url)
 

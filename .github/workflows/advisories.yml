@@ -40,7 +40,8 @@ jobs:
           sparse-checkout: advisories
 
       # The token reads and writes the issues of the triage repository and
-      # nothing else. The log holds counts only.
+      # nothing else. The log holds counts, issue numbers, and the names of
+      # sources.
       - name: Report new matches
         env:
           TRIAGE_REPOSITORY: mkoppmann/delphi
