@@ -165,11 +165,11 @@ in
       # Service modules apply `limit_req zone=login` to their login endpoints.
       # Only POST requests count, so page loads and reads stay unlimited.
       appendHttpConfig = ''
-        # Requests are not logged. A host that wants a log declares its own.
+        # Requests are not logged unless a virtual host sets access_log itself.
         access_log off;
 
-        # IPv6 clients count by their /64: a client chooses its addresses
-        # within that network freely.
+        # IPv6 clients are counted by their /64, because a client chooses its
+        # addresses within that network freely.
         map $remote_addr $login_limit_client {
           default $binary_remote_addr;
           "~^(?<login_limit_network>([0-9a-f]*:){4})" $login_limit_network;

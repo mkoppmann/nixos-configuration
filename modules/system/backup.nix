@@ -94,7 +94,7 @@ in
         ${zfs}/bin/zfs destroy "$snapshot" || true
       done
       # The dumps only exist for the archive. Left in place, the hourly and
-      # daily snapshots of the dataset would keep a week of them.
+      # daily snapshots of the dataset would keep a week of dumps.
       ${pkgs.findutils}/bin/find ${dumpDirectory} -name '*.sql' -delete || true
     '';
 
