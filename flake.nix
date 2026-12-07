@@ -65,7 +65,7 @@
       checks =
         nixpkgs.lib.recursiveUpdate
           (forAllSystems (pkgs: {
-            # Every virtual host has address records that point to Apollo.
+            # Every virtual host has DNS records that point to Apollo.
             dns-hosts =
               let
                 inherit (self.nixosConfigurations.apollo) config;

@@ -27,7 +27,7 @@ x-redirect: &redirect
     ignore-redirect: true
 
 # The name of a check is its host. The flake check `gatus-config` fails while
-# the hosts differ from dns/hosts.json.
+# the hosts of the URLs differ from dns/hosts.json.
 endpoints:
   - name: auth.matrix.ncrypt.at
     <<: *check
