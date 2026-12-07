@@ -16,9 +16,9 @@ Tools like Ansible describe steps that change the existing state of a server. Th
   - Services run in systemd sandboxes with system call filters, minimal privileges, and a read-only system. A service reaches the WireGuard network only if its unit allows that, and the databases have no network at all.
   - The kernel runs with hardened settings. Unused kernel interfaces, such as io_uring, are switched off.
   - SSH and Authentik’s administrator logins only work through WireGuard. SSH accepts only keys and only a post-quantum key exchange.
-  - sops encrypts the secrets for post-quantum age keys. The secrets are therefore in this public repository, next to the configuration that uses them.
+  - sops encrypts the secrets with post-quantum age keys. The secrets are therefore in this public repository, next to the configuration that uses them.
 
-Nix takes longer to learn than a playbook. In exchange, many mistakes appear as evaluation errors, build errors, or failing VM tests before anything changes on the server.
+Nix takes longer to learn than something like Ansible. In exchange, many mistakes appear as evaluation errors, build errors, or failing VM tests before anything changes on the server. It’s like having all the verification powers that we know from programming, test-driven development and so on, but applied to server deployment.
 
 ## Documentation
 
@@ -40,7 +40,7 @@ Nix takes longer to learn than a playbook. In exchange, many mistakes appear as 
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Rules for contributors and coding agents |
 | [flake.nix](flake.nix), [flake.lock](flake.lock) | System output and pinned inputs |
-| [configuration.nix](configuration.nix) | Module imports, time zone, and `stateVersion` |
+| [configuration.nix](configuration.nix) | Module imports and time zone |
 | [hardware-configuration.nix](hardware-configuration.nix) | Generated hardware settings |
 | [host.nix](host.nix) | Apollo’s addresses and the WireGuard network. Modules and tests import this file. |
 | [modules/system/](modules/system/) | Apollo itself: boot, disk layout, persistence, kernel, network and access, users, Nix, secrets, backups, monitoring, and automatic updates |
@@ -49,5 +49,5 @@ Nix takes longer to learn than a playbook. In exchange, many mistakes appear as 
 | [advisories/](advisories/) | Watch list and script for new vulnerabilities of the exposed components. A flake check compares the hosts of the components with the DNS hosts. |
 | [gatus/](gatus/) | Gatus configuration for a machine outside Apollo. Gatus requests every web host like a user. A flake check compares the checked hosts with the DNS hosts. |
 | [lib/](lib/) | Shared Nginx header snippets |
-| [tests/](tests/) | NixOS VM tests and a test of the generated Nginx configuration: its syntax and its TLS settings. The VM tests boot the complete configuration, install on the disk layout, and unlock the encrypted pool over SSH. They also cover hardening, post-quantum secrets, backup and restore, the Authentik and Nextcloud sandboxes, and Pleroma with its command line. |
+| [tests/](tests/) | NixOS VM tests and a test of the generated Nginx configuration. The VM tests boot the complete configuration, install on the disk layout, and unlock the encrypted pool over SSH. They also cover hardening, post-quantum secrets, backup and restore, the Authentik and Nextcloud sandboxes, and Pleroma with its command line. |
 | [.github/workflows/](.github/workflows/) | CI: secret scan, tests, link check, and system build on every push. A second workflow reports new vulnerabilities. |
