@@ -30,23 +30,6 @@ let
 
   socket = "/run/pleroma/http.sock";
 
-  # Pleroma 2.12.0 is a security release. This is the commit of nixpkgs’ pull
-  # request 597885, which updates the package. Apollo’s nixpkgs still has the
-  # version before it. When Apollo’s nixpkgs has 2.12.0 or newer, the
-  # comparison below takes that package, and Nix no longer fetches the commit.
-  nixpkgs-pleroma-2-12-0 = builtins.fetchTree {
-    type = "github";
-    owner = "NixOS";
-    repo = "nixpkgs";
-    rev = "dba66eb2313e894794964a3320be6d5d44d2d49f";
-    narHash = "sha256-56fCBGJck8YooLAbx+HdewARdzYEHF2VZwNV2KlCQB4=";
-  };
-  pleroma =
-    if lib.versionOlder pkgs.pleroma.version "2.12.0" then
-      pkgs.callPackage "${nixpkgs-pleroma-2-12-0}/pkgs/by-name/pl/pleroma/package.nix" { }
-    else
-      pkgs.pleroma;
-
   # Elixir releases take RELEASE_COOKIE as the cookie itself, not as the path
   # of a file. The units pass the content of this file, which the migration
   # unit below fills.
@@ -98,7 +81,7 @@ in
     # today’s schema. The schema has a column that a later migration adds, so
     # the migration fails on a new database. The second patch reads only the
     # columns of 2020.
-    package = pleroma.overrideAttrs (old: {
+    package = pkgs.pleroma.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [
         ./prune-in-batches.patch
         ./migrate-tokens-on-new-database.patch
