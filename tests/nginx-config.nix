@@ -21,8 +21,8 @@ assert lib.assertMsg (
   !lib.hasInfix "ssl_early_data" configFile.text
 ) "Nginx’s configuration sets `ssl_early_data`. ${update}";
 assert lib.assertMsg (
-  keyTypes == [ "ec256" ]
-) "The key types of the certificates are ${builtins.toJSON keyTypes}, not only ec256. ${update}";
+  keyTypes == [ "ec384" ]
+) "The key types of the certificates are ${builtins.toJSON keyTypes}, not only ec384. ${update}";
 pkgs.runCommand "nginx-config"
   {
     nativeBuildInputs = [

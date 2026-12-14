@@ -28,7 +28,15 @@ pkgs.testers.runNixOSTest {
   name = "hardening";
 
   nodes.server =
-    { lib, ... }:
+    { config, lib, ... }:
+    let
+      # The order unit binds this directory to accounts/.
+      accountDir = lib.head (
+        lib.splitString ":" (
+          lib.head config.systemd.services."acme-order-renew-order.test".serviceConfig.BindPaths
+        )
+      );
+    in
     {
       imports = [
         inputs.impermanence.nixosModules.impermanence
@@ -86,8 +94,22 @@ pkgs.testers.runNixOSTest {
         root.openssh.authorizedKeys.keys = [ keys.snakeOilEd25519PublicKey ];
       };
 
-      # No certificate authority answers, so the order fails.
+      # No certificate authority answers, so the order fails. Like on Apollo,
+      # the account exists, so the account unit succeeds and the order runs.
       services.nginx.virtualHosts."order.test".enableACME = true;
+      system.activationScripts.acmeAccount = {
+        deps = [
+          "users"
+          "groups"
+        ];
+        text = ''
+          mkdir -p ${accountDir}
+          ${pkgs.openssl}/bin/openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
+            -out ${accountDir}/${config.security.acme.defaults.email}.key
+          echo '{}' > ${accountDir}/account.json
+          chown -R acme:acme /var/lib/acme
+        '';
+      };
 
       services.nginx.virtualHosts."known.test".locations = {
         "/".return = "200 known";
@@ -138,6 +160,9 @@ pkgs.testers.runNixOSTest {
 
     with subtest("A failed certificate order fails its unit"):
         server.wait_until_succeeds("systemctl is-failed acme-order-renew-order.test.service")
+        # 10 is the order script’s status for a failed `lego run`.
+        status = server.succeed("systemctl show -P ExecMainStatus acme-order-renew-order.test.service")
+        assert status.strip() == "10", status
 
     with subtest("Effective sshd configuration"):
         effective: dict[str, list[str]] = {}
