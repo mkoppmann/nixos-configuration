@@ -77,7 +77,7 @@ unset SOPS_AGE_KEY
 The CAA records allow certificates only for Apollo’s ACME account in `/var/lib/acme`, and only with validation over HTTP. If the account is lost, put the new account’s URI into the CAA records before Nginx requests certificates. This command prints the URI:
 
 ```bash
-sudo bash -c 'grep -rho "\"uri\": *\"[^\"]*\"" /var/lib/acme/.lego/accounts'
+sudo bash -c 'grep -rho "\"accountURL\": *\"[^\"]*\"" /var/lib/acme/.lego/accounts'
 ```
 
 A mail server only fetches an MTA-STS policy again after the `id` in the domain’s `_mta-sts` record changed. After a change of a policy in the [websites module](../modules/services/websites.nix), set the `id` to the current time, and push the record after the deploy. A new virtual host needs its record before the deploy, because Nginx only gets a certificate for a name that resolves to Apollo.
