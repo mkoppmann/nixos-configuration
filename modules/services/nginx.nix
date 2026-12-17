@@ -109,6 +109,9 @@ in
         }
 
         chain nginx {
+          # Only a SYN opens a TCP connection. Conntrack’s state `new` also
+          # covers a later packet of a connection that it no longer tracks.
+          tcp flags & (fin | syn | rst | ack) != syn accept
           ${loopbackBackends ''oifname "lo" tcp dport { ${loopbackPorts} } accept''}
           ${otherBackends}
           limit rate 10/minute log prefix "nginx-egress: "

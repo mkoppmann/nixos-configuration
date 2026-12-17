@@ -9,7 +9,9 @@
     content = ''
       chain output {
         type filter hook output priority filter; policy accept;
-        oifname "lo" meta l4proto tcp ct state new jump connections
+        # Only a SYN opens a connection. Conntrack’s state `new` also covers a
+        # later packet of a connection that it no longer tracks.
+        oifname "lo" tcp flags & (fin | syn | rst | ack) == syn jump connections
       }
 
       chain connections {
