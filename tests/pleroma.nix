@@ -49,6 +49,7 @@ pkgs.testers.runNixOSTest {
       ];
 
       networking.nftables.enable = true;
+      environment.systemPackages = [ pkgs.conntrack-tools ];
 
       environment.persistence = lib.mkForce { };
       virtualisation.memorySize = 3072;
@@ -121,6 +122,10 @@ pkgs.testers.runNixOSTest {
         assert machine.succeed(f"${tags} {stored[0]}").splitlines() == ["test"]
 
     with subtest("Pleroma stops and starts"):
+        # Without its conntrack entry, the node’s connection to the port mapper
+        # closes with packets that the firewall must not take for a new
+        # connection. The last subtest finds a rejected one in the kernel log.
+        machine.succeed("conntrack -D -p tcp --dport 4369 --state ESTABLISHED 2>&1 | grep -E '[1-9][0-9]* flow entries'")
         machine.succeed("systemctl restart pleroma.service")
         machine.wait_until_succeeds("${instance} | grep -q cypherpunk")
         machine.wait_until_succeeds("${withCookie} pleroma pid")
