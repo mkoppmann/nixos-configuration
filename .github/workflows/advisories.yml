@@ -30,7 +30,7 @@ concurrency:
 jobs:
   poll:
     # A fork has neither the secrets nor Apollo’s services.
-    if: github.repository == 'mkoppmann/nixos-configuration'
+    if: github.repository_owner == 'mkoppmann'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

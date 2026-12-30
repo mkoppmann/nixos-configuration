@@ -9,7 +9,7 @@ The repository is the complete configuration of Apollo, a single NixOS server, a
 - [Security](docs/security.md): the security measures and their reasons.
 - [Development](docs/development.md): validation and testing.
 
-Open work is tracked in the [GitHub issues](https://github.com/mkoppmann/nixos-configuration/issues). Don’t rely on earlier chat sessions.
+Open work is tracked in the [GitHub issues](https://github.com/mkoppmann/apollo/issues). Don’t rely on earlier chat sessions.
 
 ## Hard rules
 
