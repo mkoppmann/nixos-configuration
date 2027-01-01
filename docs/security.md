@@ -216,7 +216,7 @@ In this table, “Symmetric” marks a use without public-key cryptography, and 
 | Backup repository | Borg with `repokey-blake2` and a passphrase | Symmetric |
 | SSH connection to the Storage Box | The Storage Box has an Ed25519 host key. The configuration sets no key exchange for this connection. | Not configured |
 | DNS zones | INWX signs the zones with DNSSEC | No |
-| DKIM keys of the mail providers in the DNS zones | RSA | No |
+| DKIM keys of the mail providers | RSA and Ed25519 | No |
 | Packages from the binary caches | Each cache signs its packages with an Ed25519 key, and Nix verifies the signature | No |
 | Outgoing TLS for mail, healthchecks.io pings, DNS over TLS, ACME, and Nix’s downloads | The defaults of each client | Not configured |
 | Keys of the applications, such as Synapse’s signing keys and Authentik’s token signing key | Each application chooses its algorithms | Not configured |
