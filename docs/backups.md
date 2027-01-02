@@ -24,7 +24,7 @@ Each dump is transactionally consistent, and the application files are crash-con
 | Archive names | `apollo-sidechest-DATE` |
 | Retention | 7 daily, 4 weekly, 6 monthly |
 | Credentials | sops secrets `borg_passphrase` and `borg_ssh_key` |
-| Excluded | `persist/var/lib/postgresql` (the dumps cover it), `persist/root/.cache/borg` |
+| Excluded | `persist/var/lib/postgresql` (the dumps cover it), `persist/root/.cache/borg`, `var/log/nginx` (a restore doesn’t need it) |
 
 The archives don’t contain the Nix store, the ESP, the ZFS properties, or the photo server’s data. The Storage Box keeps its own snapshots of the repository, and KeePass holds an [export of the repository key](recovery.md#independent-prerequisites).
 
