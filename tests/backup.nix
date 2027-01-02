@@ -55,7 +55,8 @@ pkgs.testers.runNixOSTest {
         "systemd-tmpfiles --create",
         "mkdir -p /persist/data /mnt/log/nginx",
         "echo original > /persist/data/file",
-        "echo problem > /mnt/log/nginx/error.log",
+        "echo entry > /mnt/log/file",
+        "echo request > /mnt/log/nginx/access.log.1",
         "runuser -u postgres -- psql -d app -c 'CREATE TABLE t (v int); INSERT INTO t VALUES (42)'",
         "${borg} init --encryption repokey-blake2 ${repo}",
     )
@@ -75,9 +76,10 @@ pkgs.testers.runNixOSTest {
             "persist/data/file",
             "persist/var/backup/postgresql/app.sql",
             "persist/var/backup/postgresql/globals/globals.sql",
-            "var/log/nginx/error.log",
+            "var/log/file",
         ]:
             assert path in paths, path
+        assert not [path for path in paths if path.startswith("var/log/nginx")], paths
 
     with subtest("Restore"):
         machine.succeed(
