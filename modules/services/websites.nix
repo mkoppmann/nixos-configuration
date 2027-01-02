@@ -50,52 +50,11 @@ let
     error_log stderr crit;
   '';
 
-  visitsLog = "/var/log/nginx/visits.log";
-
-  # Page views per day, and the pages and referring sites with the most views.
-  visits = pkgs.writeShellScriptBin "visits" ''
-    views() {
-      ${pkgs.gzip}/bin/zcat -f ${visitsLog}* |
-        ${pkgs.gawk}/bin/awk '$2 == 200 && $3 == "human" && $5 ~ /(\/|\.html)$/'
-    }
-    top() {
-      sort | uniq -c | sort -rn | head -n 15
-    }
-    echo "Views per day:"
-    views | cut -c 1-10 | sort | uniq -c | tail -n 30
-    echo "Pages:"
-    views | cut -d " " -f 5- | top
-    echo "Referring sites:"
-    views | ${pkgs.gawk}/bin/awk '$4 != "-" && $4 != "www.mkoppmann.at" { print $4 }' | top
-  '';
-
   # Also the MX records of these domains.
   mailbox-org = lib.importJSON ../../dns/mailbox-org.json;
 in
 {
-  environment.systemPackages = [ visits ];
-
   services.nginx = {
-    # The page views of www.mkoppmann.at, with nothing that identifies a
-    # visitor: the hour, the status, whether the client calls itself a program,
-    # the referring site, and the page. No address and no user agent. The log
-    # format must be defined before the hosts that use it.
-    commonHttpConfig = ''
-      map $time_iso8601 $visit_hour {
-        "~^(?<hour>[^:]+)" $hour;
-      }
-      map $http_user_agent $visit_client {
-        default human;
-        "" bot;
-        "~*(bot|crawl|spider|slurp|curl|wget|python|http|feed|monitor|scan)" bot;
-      }
-      map $http_referer $visit_referrer {
-        default -;
-        "~^https?://(?<site>[^/:]+)" $site;
-      }
-      log_format visits '$visit_hour $status $visit_client $visit_referrer $uri';
-    '';
-
     virtualHosts."cypherpunk.observer" = {
       enableACME = true;
       forceSSL = true;
@@ -153,18 +112,9 @@ in
       root = site "website";
 
       extraConfig =
-        hsts
-        + referrer-policy
-        + x-frame-options
-        + x-content-type-options
-        + revalidate
-        + no-client-errors
-        + ''
-          access_log ${visitsLog} visits;
-        '';
+        hsts + referrer-policy + x-frame-options + x-content-type-options + revalidate + no-client-errors;
 
       locations."~* ^/_astro/".extraConfig = default-headers-without-csp + ''
-        access_log off;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
       '';
     };

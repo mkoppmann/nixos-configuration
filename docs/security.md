@@ -18,7 +18,7 @@ Apollo’s design tries to avoid a large attack surface. Here are some examples:
 - Every boot resets the root file system to an empty ZFS snapshot. Only the explicitly-defined paths survive. Everything else is gone after a reboot. This is described in [Storage](storage.md#filesystems-and-boot).
 - The application settings are in Nix, where possible. This makes it easy to disable Vaultwarden’s admin page, for example, and makes the setup more reproducible. [Design](design.md#repository) lists examples.
 - Nginx serves the static sites and Element Web directly from the Nix store, which is read-only.
-- Nginx keeps no access log as it would hold the address of every visitor. Only `www.mkoppmann.at` has a [log of its page views](services.md#http-routing-and-limits), but this log has no IP addresses.
+- Nginx keeps no access log as it would hold the address of every visitor.
 - Pleroma creates no previews of remote media. A preview needs image and video decoders for files from untrusted servers. These decoders had a lot of security vulnerabilities in the past.
 
 ## Access
