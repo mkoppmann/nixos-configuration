@@ -9,6 +9,7 @@
     ./modules/system/boot.nix
     ./modules/system/dns.nix
     ./modules/system/impermanence.nix
+    ./modules/system/journal.nix
     ./modules/system/kernel.nix
     ./modules/system/loopback.nix
     ./modules/system/monitoring.nix

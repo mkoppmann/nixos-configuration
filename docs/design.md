@@ -49,7 +49,7 @@ The reasons behind the security measures are in [Security](security.md).
 - The backups contain database dumps instead of the live cluster, and a restore needs no PostgreSQL of the same version. The dumps only exist while the backup runs, so the local snapshots don’t keep a week of dumps.
 - The backups have off-site copies. The Storage Box keeps snapshots that Apollo can’t delete. The local snapshots let the operator undo a mistake and are not a backup.
 - Nginx keeps no access log. Nobody reads access logs here, and they would hold the address of every visitor. The backup leaves out Nginx’s log directory, because a restore doesn’t need it and the archives would keep its files for months.
-- The logs stay in the journal, and the nightly backup copies them to the Storage Box. Central logging would add little for one host.
+- The logs stay in the journal, and the nightly backup copies them to the Storage Box. Central logging would add little for one host. The [journal](../modules/system/journal.nix) keeps one month, because its entries can hold the addresses of visitors. Older entries are only in the backups, which is enough for an investigation.
 - The operator does a major PostgreSQL upgrade with a dump and a restore, which also reclaims space.
 - Synapse needs a database with the collation `C`, which declarative provisioning can’t create. The Synapse module creates the database when PostgreSQL initializes a new cluster. `initialScript` takes a single file, and only one module can set this option. If a second service needs its own database setup, move the script to the PostgreSQL module.
 - Apollo runs Pleroma, not Akkoma. Akkoma integrates better with NixOS, but a migration to Akkoma is large and one-way.
